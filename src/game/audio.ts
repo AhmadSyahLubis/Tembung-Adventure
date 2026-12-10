@@ -150,7 +150,12 @@ export class GameAudio {
   play(event: BrawlEvent, fighter: FighterId) {
     if (this.muted) return;
     if (event.type === "jump") this.tone(190, 0.1, 0.035, "triangle", 290);
-    if (event.type === "land") this.noise(0.08, 0.025, 700);
+    if (event.type === "land") {
+      if (event.kind === "boss") {
+        this.noise(0.15, 0.043, 520);
+        this.tone(91, 0.2, 0.065, "triangle", 37);
+      } else this.noise(0.08, 0.025, 700);
+    }
     if (event.type === "step") this.noise(0.035, 0.008, 420);
     if (event.type === "guard") { this.tone(520, 0.12, 0.035, "triangle", 270); this.noise(0.07, 0.012, 2400); }
     if (event.type === "hit") { this.tone(125, 0.13, 0.065, "sawtooth", 52); this.noise(0.08, 0.03, 2100); }

@@ -10,7 +10,7 @@ export function StoryView({ scene, lineIndex, onNext, onSkip, overlay = false }:
     <div className="story-top"><span>{scene.kicker}</span><button type="button" onClick={onSkip}>Lewati adegan ↗</button></div>
     <div className="story-scene-title"><span>GEMA TEMBUNG / CERITA</span><h2>{scene.title}</h2></div>
     <div className="story-figures" aria-hidden="true">
-      {other?.portrait && <img src={other.portrait} alt="" className={`story-figure story-other ${line.speaker === other.speaker ? "active" : ""}`} />}
+      {other?.portrait && <img src={other.portrait} alt="" className={`story-figure story-other ${other.defeated ? "story-boss-fallen" : ""} ${line.speaker === other.speaker ? "active" : ""}`} />}
       {hero?.portrait && <img src={hero.portrait} alt="" className={`story-figure story-hero ${line.role === "hero" ? "active" : ""}`} />}
     </div>
     <div className="story-dialogue"><div className="story-speaker"><span>{line.speaker}</span><span>{lineIndex + 1} / {scene.lines.length}</span></div><p aria-live="polite">{line.text}</p><div className="story-dialogue-foot"><span>{scene.lines.map((_, index) => <i key={index} className={index === lineIndex ? "current" : ""} />)}</span><button type="button" className="primary-button" onClick={onNext} autoFocus>{lineIndex === scene.lines.length - 1 ? "Lanjutkan" : "Dialog berikutnya"}<span>→</span></button></div></div>

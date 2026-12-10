@@ -2,6 +2,7 @@ import type { Controls, FighterId, Move } from "./combat";
 import { bosses, fighters } from "./data";
 import { WALK_STEP_DISTANCE } from "./walkCycle";
 import { abilityIds, bossSkills, isAbility, type AbilityCast, type AbilityId } from "./abilities";
+import { BOSS_LAND_TIME, bossFallPose } from "./bossDefeat";
 
 export type EnemyAttackKind = "punch" | "kick" | "special";
 export type BrawlEvent = { type: "attack" | "charge" | "hit" | "guard" | "jump" | "land" | "step" | "ko" | "shield" | "dash" | "wave" | "flee"; x: number; move?: Move; source: "hero" | "enemy"; kind?: EnemyKind; attackKind?: EnemyAttackKind; facing?: 1 | -1; radius?: number };
@@ -122,6 +123,7 @@ function resolveHeroAttack(state: BrawlState, move: Move) {
     }
     if (enemy.hp === 0) {
       enemy.downTime = 0.001; state.score += enemy.kind === "boss" ? 500 : 100;
+      if (enemy.kind === "boss") hero.pulseTime = 0;
       state.events.push({ type: "ko", x: enemy.x, source: "enemy", kind: enemy.kind });
     }
     else state.events.push({ type: "hit", x: enemy.x, source: "enemy", kind: enemy.kind });
@@ -233,7 +235,17 @@ export function stepBrawl(state: BrawlState, dt: number, controls: Controls): vo
     enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
     enemy.actionTime = Math.max(0, enemy.actionTime - dt);
     if (enemy.fleeing) { enemy.actionTime += dt * 2; enemy.x = clamp(enemy.x + sign(enemy.x - hero.x) * 290 * dt, 0, 980); continue; }
-    if (enemy.hp <= 0) { enemy.downTime += dt; enemy.action = "ko"; enemy.cast = undefined; continue; }
+    if (enemy.hp <= 0) {
+      const previousDownTime = enemy.downTime;
+      enemy.downTime += dt;
+      enemy.action = "ko";
+      enemy.cast = undefined;
+      if (enemy.kind === "boss" && previousDownTime < BOSS_LAND_TIME && enemy.downTime >= BOSS_LAND_TIME) {
+        const landed = bossFallPose(enemy.downTime, enemy.x, enemy.facing);
+        state.events.push({ type: "land", x: landed.x, source: "enemy", kind: "boss" });
+      }
+      continue;
+    }
     if (enemy.cast) {
       if (!enemy.cast.released && enemy.actionTime <= enemy.cast.duration - enemy.cast.windup) releaseBossCast(state, enemy, enemy.cast);
       if (enemy.actionTime > 0) continue;

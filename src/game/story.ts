@@ -1,8 +1,9 @@
 import type { FighterId } from "./combat";
 import { bosses, fighters, stages } from "./data";
+import { bossDefeatArt } from "./bossDefeat";
 
 export type StoryBeat = "arrival" | "after-wave-1" | "after-wave-2" | "boss-entrance" | "boss-defeat";
-export type StoryLine = { speaker: string; text: string; portrait?: string; role: "hero" | "boss" | "other" };
+export type StoryLine = { speaker: string; text: string; portrait?: string; defeated?: boolean; role: "hero" | "boss" | "other" };
 export type StoryScene = { kicker: string; title: string; stageImage: string; lines: StoryLine[] };
 
 const scripts = [
@@ -79,12 +80,21 @@ const replies: Record<FighterId, Record<StoryBeat, string>> = {
   },
 };
 
+const finalReplies: Record<FighterId, string> = {
+  raka: "Udah, matikan speakernya. Biar orang bisa pulang tenang.",
+  sari: "Ini pemancar terakhirnya. Kumatikan dulu, habis itu beres.",
+  bima: "Selesai urusan kita. Besok orang bisa kerja tenang lagi.",
+  nala: "Kumatikan speakernya dulu. Habis itu, pulanglah kita.",
+};
+
 export function getStoryScene(stageIndex: number, heroId: FighterId, beat: StoryBeat): StoryScene {
   const stage = Math.max(0, Math.min(4, stageIndex));
   const script = scripts[stage];
   const boss = bosses[stage];
   const hero = fighters[heroId];
-  const heroLine: StoryLine = { speaker: hero.name, text: replies[heroId][beat], portrait: hero.portrait, role: "hero" };
+  const finalStage = stage === stages.length - 1;
+  const reply = finalStage && beat === "boss-defeat" ? finalReplies[heroId] : replies[heroId][beat];
+  const heroLine: StoryLine = { speaker: hero.name, text: reply, portrait: hero.portrait, role: "hero" };
   const other = (speaker: string, text: string, portrait?: string): StoryLine => ({ speaker, text, portrait, role: "other" });
   const bossLine = (text: string): StoryLine => ({ speaker: boss.name, text, portrait: boss.image, role: "boss" });
   const scene = {
@@ -92,7 +102,15 @@ export function getStoryScene(stageIndex: number, heroId: FighterId, beat: Story
     "after-wave-1": { kicker: "GELOMBANG 1 SELESAI", title: "Warga mulai bisa lewat", lines: [other("Warga", script.first), heroLine] },
     "after-wave-2": { kicker: "GELOMBANG 2 SELESAI", title: "Bocil akhirnya cerita", lines: [other("Bocil Usil", script.second, `/game/enemies/crews/${stages[stage].enemyCrew}/portrait.png`), heroLine] },
     "boss-entrance": { kicker: "GELOMBANG 3 SELESAI", title: boss.name, lines: [bossLine(script.challenge), heroLine] },
-    "boss-defeat": { kicker: `BOS 0${stage + 1} TUMBANG`, title: "Lanjut ke mana?", lines: [bossLine(script.defeat), heroLine, other("Narator", script.clue)] },
+    "boss-defeat": {
+      kicker: `BOS 0${stage + 1} TUMBANG`,
+      title: finalStage ? "Keributan reda" : "Lanjut ke mana?",
+      lines: [
+        { ...bossLine(script.defeat), portrait: bossDefeatArt(stages[stage].enemyCrew).portrait, defeated: true },
+        heroLine,
+        other("Narator", script.clue),
+      ],
+    },
   }[beat];
   return { ...scene, stageImage: stages[stage].image };
 }

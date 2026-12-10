@@ -18,7 +18,7 @@ Game memakai Next.js, Phaser, TypeScript, dan Web Audio. `next build` menghasilk
 
 ## Alur utama
 
-**Menu → pilih pahlawan → peta → adegan pembuka → stage (gelombang 1–3, dialog di antaranya, bos) → adegan setelah bos → hasil → stage berikutnya → ending dan kredit.** Peta memungkinkan mengulang stage yang sudah terbuka. HP pulih sedikit antarwave. Bos harus tumbang dan pose jatuhnya selesai sebelum hasil kemenangan tampil. Dialog menggunakan ragam Indonesia sehari-hari dengan sentuhan Medan yang wajar.
+**Menu → pilih pahlawan → peta → adegan pembuka → stage (gelombang 1–3, dialog di antaranya, bos) → adegan setelah bos → hasil → stage berikutnya → ending dan kredit.** Peta memungkinkan mengulang stage yang sudah terbuka. HP pulih sedikit antarwave. Setelah HP bos habis, empat pose jatuh dimainkan hingga bos rebah. Adegan setelah menang memakai pose rebah yang sama. Dialog menggunakan ragam Indonesia sehari-hari dengan sentuhan Medan yang wajar.
 
 Gelombang berisi preman dewasa dan bocil usil dengan kostum dan elemen sesuai bos daerahnya. Bocil usil mengganggu meter dan berlari keluar arena saat tertangkap. Pahlawan mengandalkan pukulan, tendangan, dan jurus elemen. Tiap bos punya tiga skill dan satu ultimate. Arena menandai wilayah yang akan terkena jurus bos selama ancang-ancang, sehingga pemain bisa menghindar atau bersiap menahan serangan.
 

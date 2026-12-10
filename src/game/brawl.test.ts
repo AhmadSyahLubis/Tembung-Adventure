@@ -48,7 +48,11 @@ describe("story brawl", () => {
     expect(state.enemies[0].hp).toBe(0);
     expect(state.enemies[0].downTime).toBeGreaterThan(0);
     expect(state.phase).toBe("playing");
-    stepBrawl(state, 1, { move: 0 });
+    stepBrawl(state, 0.46, { move: 0 });
+    expect(state.events.some((event) => event.type === "land" && event.kind === "boss")).toBe(true);
+    expect(state.phase).toBe("playing");
+    stepBrawl(state, 0.43, { move: 0 });
+    expect(state.events.some((event) => event.type === "land")).toBe(false);
     expect(state.phase).toBe("victory");
   });
 

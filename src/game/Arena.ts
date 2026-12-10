@@ -8,6 +8,7 @@ import { poseForMotion } from "./spritePose";
 import { WALK_BASELINE, WALK_FRAME_SIZE, walkFrame } from "./walkCycle";
 import { ABILITY_ART_HEIGHT, abilityFrame, bossSkills, isAbility } from "./abilities";
 import { drawAbilityEffect } from "./abilityEffects";
+import { BOSS_FALL_ART_HEIGHT, BOSS_FALL_BASELINE, BOSS_FALL_CELL_SIZE, bossDefeatArt, bossFallPose } from "./bossDefeat";
 
 export type ArenaOptions = {
   player: FighterId; stageIndex: number; getControls: () => Controls; isPaused: () => boolean; getContinueToken: () => number;
@@ -38,6 +39,7 @@ export class Arena extends Phaser.Scene {
     const stage = stages[this.options.stageIndex];
     this.load.image("stage", stage.image);
     this.load.image("boss", bosses[this.options.stageIndex].image);
+    this.load.spritesheet("boss-fall", bossDefeatArt(stage.enemyCrew).atlas, { frameWidth: BOSS_FALL_CELL_SIZE, frameHeight: BOSS_FALL_CELL_SIZE });
     const skillCell = { frameWidth: WALK_FRAME_SIZE, frameHeight: WALK_FRAME_SIZE };
     this.load.spritesheet("boss-skills", `/game/enemies/skills/${stage.enemyCrew}.png`, skillCell);
     for (const kind of ["preman", "bocil"] as const) {
@@ -159,6 +161,19 @@ export class Arena extends Phaser.Scene {
       this.enemyViews.set(enemy.id, view);
     }
     const { image, shadow, bar } = view;
+    if (enemy.kind === "boss" && enemy.hp <= 0) {
+      const fall = bossFallPose(enemy.downTime, enemy.x, enemy.facing);
+      image.setTexture("boss-fall", fall.frame)
+        .setOrigin(0.5, BOSS_FALL_BASELINE / BOSS_FALL_CELL_SIZE)
+        .setPosition(fall.x, 458)
+        .setScale(187 / BOSS_FALL_ART_HEIGHT)
+        .setFlipX(enemy.facing === -1)
+        .setRotation(0)
+        .setAlpha(1);
+      shadow.setPosition(fall.x, 463).setScale(fall.shadowWidth, 0.8).setAlpha(0.5);
+      bar.clear();
+      return;
+    }
     const pose = enemyPose(enemy);
     if (enemy.cast) image.setTexture("boss-skills", abilityFrame(enemy.cast, enemy.actionTime));
     else if (pose.atlas) image.setTexture(`${enemy.kind}-moves`, pose.frame);

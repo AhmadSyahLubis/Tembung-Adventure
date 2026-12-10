@@ -24,6 +24,7 @@ Gambar dalam folder ini dibuat khusus untuk Gema Tembung menggunakan **imagegen 
 | Pose hero | `concept/fighters/poses/{raka,nala,bima,yoga}-{walk,walk2,jump,punch,kick,ko}.png` | Lompat, serang, KO, dan arsip dua pose jalan lama |
 | Siklus jalan | `public/game/fighters/walk/{raka,yoga,bima,nala}.png` | Delapan pose per jagoan. Setiap kaki bergantian kontak, menahan beban, lewat, dan terangkat. |
 | Pose jurus | `public/game/{fighters,enemies}/skills/` | Empat kolom untuk skill 1–3 dan ultimate. Tiga baris untuk ancang-ancang, pelepasan, dan pemulihan. |
+| Pose bos tumbang | `public/game/enemies/defeat/{peluit,rawa,kabel,peti,gema}/` | Empat frame per bos dari oleng hingga rebah. Frame rebah juga dipakai di dialog setelah bos kalah. |
 | Pose senjata hero | `concept/fighters/poses/{raka,nala,bima,yoga}-{golok,pentungan}-{punch,kick}.png` | Enam belas pose tersimpan sebagai arsip aset |
 | Musuh umum | [Preman](concept/enemies/preman.png), [bocil usil](concept/enemies/bocil-usil.png) | Tiga gelombang awal tiap stage; bocil kabur saat tertangkap |
 | Atlas gerak musuh | `concept/enemies/{preman,bocil-usil,boss-peluit,boss-rawa,boss-kabel,boss-peti,boss-gema}-moves.png` | Empat frame per musuh: langkah kiri, langkah kanan, pukul, tendang atau prank |
@@ -50,6 +51,8 @@ Atlas dibuat dengan ImageGen bawaan menggunakan sprite lama sebagai acuan gaya. 
 ### Animasi jagoan dan jurus
 
 ImageGen memakai potret orisinal tiap karakter sebagai acuan wajah, kostum, dan pixel art. Untuk jalan, setiap lembar menggambarkan dua langkah penuh dengan ayunan lengan dan kaki yang berlawanan. Untuk jurus, setiap lembar memuat empat gerakan sesuai elemen karakter, dari ancang-ancang hingga pulih. Frame dikemas ke sel transparan 448 × 448 dengan garis pijakan yang sama. Efek api, petir, air, tanah, angin, dan gema digambar saat jurus dilepas.
+
+Atlas bos tumbang digambar dengan ImageGen dari potret bos masing-masing. Urutan pose dimulai dari oleng, lutut ambruk, badan menyentuh tanah, lalu rebah. Empat frame ditata dalam sel 576 × 576 dengan pijakan yang sama. Potongan frame terakhir disimpan sebagai `grounded.png` untuk dialog.
 
 ## Prompt final
 

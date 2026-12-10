@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createBrawl } from "./brawl";
 import { enemyPose } from "./enemyPose";
+import { bossFallPose } from "./bossDefeat";
 
 describe("enemy animation pose", () => {
   it("uses opposite walking frames as travel distance passes each step", () => {
@@ -34,5 +35,16 @@ describe("enemy animation pose", () => {
     expect(enemyPose(boss)).toEqual({ atlas: true, frame: 3 });
     boss.attackKind = "special";
     expect(enemyPose(boss)).toEqual({ atlas: false, frame: 0 });
+  });
+
+  it("plays four drawn defeat frames, then holds the grounded pose", () => {
+    const samples = [0, 0.14, 0.29, 0.54, 1.4];
+    expect(samples.map((time) => bossFallPose(time, 460, -1).frame)).toEqual([0, 1, 2, 3, 3]);
+  });
+
+  it("moves the fallen boss clear of the arena edge without moving the first frame", () => {
+    expect(bossFallPose(0, 920, -1).x).toBe(920);
+    expect(bossFallPose(0.55, 920, -1).x).toBeLessThan(870);
+    expect(bossFallPose(0.55, 40, 1).x).toBeGreaterThan(90);
   });
 });

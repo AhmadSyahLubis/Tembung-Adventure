@@ -18,4 +18,15 @@ describe("story scenes", () => {
     expect(getStoryScene(4, "sari", "boss-defeat").lines.map((line) => line.text).join(" ")).toContain("selesai");
     expect(getStoryScene(2, "sari", "arrival").lines.some((line) => line.speaker === "Yoga")).toBe(true);
   });
+
+  it("keeps all five bosses grounded in the defeat scene and ends Dinda's journey", () => {
+    for (let stage = 0; stage < 5; stage++) {
+      const defeated = getStoryScene(stage, "nala", "boss-defeat").lines[0];
+      expect(defeated.defeated).toBe(true);
+      expect(defeated.portrait).toMatch(/\/defeat\/[^/]+\/grounded\.png$/);
+    }
+    const closing = getStoryScene(4, "nala", "boss-defeat");
+    expect(closing.title).toBe("Keributan reda");
+    expect(closing.lines[1].text).toContain("pulanglah");
+  });
 });
