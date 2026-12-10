@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { bosses, fighterOrder, fighters, stages } from "./data";
 
 describe("story roster", () => {
-  it("has five locations and four selectable fighters", () => {
+  it("has five locations and five selectable fighters", () => {
     expect(stages).toHaveLength(5);
-    expect(fighterOrder).toHaveLength(4);
+    expect(fighterOrder).toHaveLength(5);
     expect(stages[0].image).toContain("simpang-beo.png");
   });
 
@@ -13,9 +13,11 @@ describe("story roster", () => {
     expect(bosses.every((boss) => boss.image.startsWith("/game/enemies/"))).toBe(true);
   });
 
-  it("offers Ahmad, Yoga, Fatih Anggi and Dinda with Ahmad's fire lead", () => {
-    expect(fighterOrder.map((id) => fighters[id].name)).toEqual(["Ahmad", "Yoga", "Fatih Anggi", "Dinda"]);
+  it("keeps Anggi's fighter ID and offers Fatih as a separate wind fighter", () => {
+    expect(fighterOrder.map((id) => fighters[id].name)).toEqual(["Ahmad", "Yoga", "Anggi", "Dinda", "Fatih"]);
     expect(fighters[fighterOrder[0]].element).toBe("Api");
     expect(fighters.sari.portrait).toContain("yoga-kilat.png");
+    expect(fighters.bima.name).toBe("Anggi");
+    expect(fighters.fatih.element).toBe("Angin");
   });
 });

@@ -39,6 +39,12 @@ const heroPlacement: Record<FighterId, Record<AbilityId, Placement>> = {
     special3: { height: 143, grounded: true },
     ultimate: { height: 214, grounded: true },
   },
+  fatih: {
+    special1: { height: 114, forward: true },
+    special2: { height: 145, grounded: true, minWidth: 225 },
+    special3: { height: 177, grounded: true, minWidth: 285 },
+    ultimate: { height: 266, grounded: true },
+  },
 };
 
 const bossPlacement: readonly (readonly Placement[])[] = [

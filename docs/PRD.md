@@ -4,7 +4,7 @@
 
 ## Ringkasan
 
-Tembung Adventure adalah game aksi 2D pixel art untuk browser. Pemain memilih satu dari empat pahlawan, menjalani lima stage berurutan, mengatasi tiga gelombang pengacau di tiap stage, lalu melawan bos khas lokasi. Arah visual terinspirasi oleh rasa permainan pixel art pada tiga referensi pengguna; karakter, latar, cerita, musik, dan efek dibuat orisinal.
+Tembung Adventure adalah game aksi 2D pixel art untuk browser. Pemain memilih satu dari lima pahlawan, menjalani lima stage berurutan, mengatasi tiga gelombang pengacau di tiap stage, lalu melawan bos khas lokasi. Tiga referensi pengguna menjadi acuan gaya pixel art. Karakter, latar, cerita, musik, dan efek dibuat orisinal.
 
 Game memakai Next.js, Phaser, TypeScript, dan Web Audio. `next build` menghasilkan situs statis untuk Vercel. Progres tersimpan per karakter di browser melalui `localStorage`; tidak ada akun atau server gameplay.
 
@@ -12,7 +12,7 @@ Game memakai Next.js, Phaser, TypeScript, dan Web Audio. `next build` menghasilk
 
 - Pemain langsung memilih satu pahlawan dan mengerti urutan lima lokasi.
 - Tiap stage terasa seperti perjalanan menembus kerumunan sebelum bos, bukan duel PvP.
-- Empat pahlawan berbeda pada kecepatan, HP, elemen, jangkauan skill, dan tampilan.
+- Lima pahlawan berbeda pada kecepatan, HP, elemen, jangkauan skill, dan tampilan.
 - Setiap bos punya siluet, elemen, efek serangan, dan dampak mekanis sendiri.
 - Kalah memberi retry stage; menang membuka stage berikutnya dan akhirnya ending karakter.
 
@@ -40,10 +40,11 @@ Lokasi adalah latar fiksi yang terinspirasi daerah, bukan reproduksi geografi at
 |---|---|---|---:|---|---|
 | **Ahmad** | Montir Tembung | Api | 100 | Cepat, jarak dekat | Tinju Bara / Luncur Pijar / Sembur Bara / Lingkar Bara |
 | **Dinda** | Kurir Lau Dendang | Air | 95 | Jarak menengah | Arus Datar / Tirai Air / Pusaran Parit / Arus Balik |
-| **Fatih Anggi** | Pekerja pasar | Tanah | 120 | Tangguh, lambat | Retak Tanah / Teguh / Dorong Batu / Gempa Gambir |
+| **Anggi** | Pekerja pasar | Tanah | 120 | Tangguh, lambat | Retak Tanah / Teguh / Dorong Batu / Gempa Gambir |
 | **Yoga** | Teknisi Batang Kuis | Petir | 90 | Sangat cepat | Sambar Garis / Langkah Tegangan / Sambar Langit / Jaring Kilat |
+| **Fatih** | Jagoan Kualanamu | Angin | 92 | Cepat, mengatur jarak | Hembus Samping / Putar Angin / Tarik Pusaran / Langit Berputar |
 
-Pukul dan tendang punya jangkauan serta tempo berbeda. Skill 1–3 memiliki cooldown. Serangan yang mengenai musuh mengisi meter untuk ultimate. Dinda dan Fatih Anggi dapat memulihkan sedikit HP dengan jurus bertahan. Yoga dapat dash dengan jurus kedua. Siklus jalan delapan frame bergerak mengikuti jarak yang ditempuh, dan efek suara langkah mengikuti pergantian kaki.
+Pukul dan tendang punya jangkauan serta tempo berbeda. Skill 1–3 memiliki cooldown. Serangan yang mengenai musuh mengisi meter untuk ultimate. Dinda dan Anggi dapat memulihkan sedikit HP dengan jurus bertahan. Yoga dapat dash dengan jurus kedua. Fatih bisa mendorong musuh menjauh atau menariknya dengan pusaran. Siklus jalan delapan frame bergerak mengikuti jarak yang ditempuh, dan efek suara langkah mengikuti pergantian kaki. Bos sesekali menangkis serangan dari depan. Ultimate bisa menembus tangkisan.
 
 ## Kontrol
 
@@ -61,7 +62,7 @@ Kanvas logis 960 × 540 memakai pixel-art rendering. HUD menunjukkan HP, meter, 
 
 ## Aset dan animasi
 
-Aset runtime ada di `public/game/`. Empat pahlawan punya delapan frame jalan, serta pose diam, lompat, pukul, tendang, dan jatuh. Preman dan bocil punya atlas kostum sesuai stage. Masing-masing dari sembilan karakter utama dan bos punya 12 frame jurus, tiga per gerakan, dengan VFX saat jurus dilepas. Sprite bersenjata dan aset konsep lama tersimpan sebagai arsip. Stage berupa lima ilustrasi 16:9, termasuk tugu burung beo di Simpang Beo.
+Aset runtime ada di `public/game/`. Lima pahlawan punya delapan frame jalan dan tendangan, serta pose diam, lompat, pukul, dan jatuh. Pahlawan dan bos masing-masing punya empat frame tangkis serta 12 frame jurus, dengan VFX saat jurus dilepas. Preman dan bocil punya atlas kostum sesuai stage. Sprite bersenjata dan aset konsep lama tersimpan sebagai arsip. Stage berupa lima ilustrasi 16:9, termasuk tugu burung beo di Simpang Beo.
 
 ## Arsitektur dan deploy
 
@@ -73,7 +74,7 @@ Aset runtime ada di `public/game/`. Empat pahlawan punya delapan frame jalan, se
 
 ## Kriteria penerimaan saat ini
 
-1. Pilihan empat hero terlihat dan masuk ke peta cerita.
+1. Pilihan lima hero terlihat dan masuk ke peta cerita.
 2. Lima stage tersedia berurutan, masing-masing dengan tiga wave dan bos berbeda.
 3. Bos tiap stage memiliki efek mekanis dan SFX/VFX yang dapat dikenali.
 4. Bocil usil kabur setelah tertangkap; preman dan bos memakai animasi jatuh; KO hero menetap sebelum layar hasil.

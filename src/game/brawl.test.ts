@@ -7,6 +7,37 @@ import { availableDifficulties } from "./difficulty";
 import { kickFrame } from "./kickCycle";
 
 describe("story brawl", () => {
+  it("gives Fatih a wind burst that pushes enemies on both sides", () => {
+    const state = createBrawl("fatih", 0);
+    const left = { ...state.enemies[0], x: state.hero.x - 65, attackTimer: 99 };
+    const right = { ...state.enemies[1], x: state.hero.x + 65, attackTimer: 99 };
+    state.enemies = [left, right];
+    stepBrawl(state, 1 / 60, { move: 0, special2: true });
+    stepBrawl(state, 0.22, { move: 0 });
+    expect(left.hp).toBeLessThan(left.maxHp);
+    expect(right.hp).toBeLessThan(right.maxHp);
+    expect(left.x).toBeLessThan(state.hero.x - 65);
+    expect(right.x).toBeGreaterThan(state.hero.x + 65);
+  });
+
+  it("lets a nearby boss raise its guard and block a frontal punch", () => {
+    const state = createBrawl("raka", 0);
+    state.wave = 3;
+    state.phase = "dialogue";
+    advanceBrawl(state);
+    const boss = state.enemies[0];
+    boss.x = state.hero.x + 65;
+    boss.attackCount = 4;
+    boss.attackTimer = 0.66;
+    stepBrawl(state, 0.03, { move: 0 });
+    expect(boss.action).toBe("guard");
+    stepBrawl(state, 0.18, { move: 0, punch: true });
+    expect(boss.hp).toBe(boss.maxHp);
+    expect(state.events).toContainEqual(expect.objectContaining({ type: "guard", source: "enemy", kind: "boss" }));
+    stepBrawl(state, 0.5, { move: 0 });
+    expect(boss.action).not.toBe("guard");
+  });
+
   it("offers the fourth difficulty only once the final stage has been cleared", () => {
     expect(availableDifficulties(4, 5)).toEqual(["easy", "normal", "hard"]);
     expect(availableDifficulties(5, 5)).toEqual(["easy", "normal", "hard", "veryHard"]);

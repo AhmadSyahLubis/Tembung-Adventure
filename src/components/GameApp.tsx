@@ -12,12 +12,13 @@ import { availableDifficulties, difficulties, type Difficulty } from "@/game/dif
 import { getStoryScene, type StoryBeat } from "@/game/story";
 
 type Screen = "home" | "select" | "map" | "story" | "fight" | "result" | "ending" | "settings";
+const initialProgress: Record<FighterId, number> = { raka: 0, nala: 0, bima: 0, sari: 0, fatih: 0 };
 
 export function GameApp() {
   const [screen, setScreen] = useState<Screen>("home");
   const [player, setPlayer] = useState<FighterId>("raka");
   const [stageIndex, setStageIndex] = useState(0);
-  const [progress, setProgress] = useState<Record<FighterId, number>>({ raka: 0, nala: 0, bima: 0, sari: 0 });
+  const [progress, setProgress] = useState(initialProgress);
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
   const [snapshot, setSnapshot] = useState<BrawlState | null>(null);
   const [won, setWon] = useState(false);
@@ -37,7 +38,7 @@ export function GameApp() {
   const screenRoot = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    const saved: Record<FighterId, number> = { raka: 0, nala: 0, bima: 0, sari: 0 };
+    const saved = { ...initialProgress };
     for (const id of fighterOrder) saved[id] = Math.max(0, Math.min(stages.length, Number(localStorage.getItem(`gema-progress-${id}`)) || 0));
     setProgress(saved);
     const savedDifficulty = localStorage.getItem("tembung-difficulty");
@@ -148,7 +149,7 @@ export function GameApp() {
     : 0;
   const bossStatus = activeBoss?.hp === 0 ? "Tumbang" : activeBoss?.cast
     ? bossSkills[stageIndex][activeBoss.cast.move].name
-    : "Tiga skill dan satu ultimate";
+    : activeBoss?.action === "guard" ? "Menangkis" : "Tiga skill dan satu ultimate";
 
   return <main ref={screenRoot} className="app-frame">
     {screen === "home" && <section className="home-screen">
@@ -167,7 +168,7 @@ export function GameApp() {
     </section>}
 
     {screen === "select" && <section className="panel-screen select-screen"><div className="screen-head"><button type="button" className="back-button" onClick={() => setScreen("home")}>← Kembali</button><span>PILIH PAHLAWAN</span><button type="button" className="icon-button" onClick={toggleSound} aria-label="Suara">{muted ? "♪̸" : "♪"}</button></div>
-      <div className="section-intro"><p className="eyebrow">MODE CERITA</p><h2>Pilih siapa yang<br /><em>maju duluan.</em></h2><p>Empat jagoan, lima tempat. Tiap jagoan punya tiga skill, satu ultimate, dan elemen sendiri.</p></div>
+      <div className="section-intro"><p className="eyebrow">MODE CERITA</p><h2>Pilih siapa yang<br /><em>maju duluan.</em></h2><p>Lima jagoan, lima tempat. Tiap jagoan punya tiga skill, satu ultimate, dan elemen sendiri.</p></div>
       <div className="fighter-grid">{fighterOrder.map((id, index) => <button type="button" key={id} className="fighter-card" onClick={() => { setPlayer(id); setScreen("map"); }} style={{ ["--fighter-accent" as string]: fighters[id].accent }}><span className="fighter-index">0{index + 1} / {fighters[id].element}</span><img src={fighters[id].portrait} alt={`Ilustrasi ${fighters[id].name}`} /><span className="fighter-info"><strong>{fighters[id].name}</strong><small>{fighters[id].epithet}</small></span><span className="fighter-arrow">↗</span></button>)}</div>
     </section>}
 

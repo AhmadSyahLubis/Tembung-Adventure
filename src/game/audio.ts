@@ -192,6 +192,13 @@ export class GameAudio {
     if (event.move === "punch") { this.noise(0.07, 0.028, 1200); this.tone(230, 0.1, 0.025, "triangle", 75); }
     if (event.move === "kick") { this.noise(0.12, 0.035, 900); this.tone(175, 0.14, 0.024, "triangle", 75); }
     if (!isAbility(event.move)) return;
+    if (fighter === "fatih") {
+      const wind = { special1: [1550, 0.21, 310, 520], special2: [1250, 0.33, 420, 270], special3: [950, 0.4, 540, 190], ultimate: [780, 0.68, 385, 92] }[event.move];
+      this.noise(wind[1], 0.035, wind[0]);
+      this.tone(wind[2], wind[1], 0.028, "sine", wind[3]);
+      if (event.move === "ultimate") this.tone(118, 0.52, 0.045, "triangle", 43);
+      return;
+    }
     if (event.move === "special2") {
       const pitch = { raka: 280, nala: 350, bima: 155, sari: 740 }[fighter];
       this.tone(pitch, 0.32, 0.046, "triangle", pitch * 1.45);

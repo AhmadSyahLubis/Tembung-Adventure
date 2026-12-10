@@ -1,7 +1,7 @@
 import { fighters } from "./data";
 import { abilityIds, isAbility } from "./abilities";
 
-export type FighterId = "raka" | "nala" | "bima" | "sari";
+export type FighterId = "raka" | "nala" | "bima" | "sari" | "fatih";
 export type Move = "idle" | "walk" | "jump" | "crouch" | "guard" | "punch" | "kick" | "special1" | "special2" | "special3" | "ultimate" | "hurt" | "ko";
 export type Controls = {
   move: number;

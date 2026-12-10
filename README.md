@@ -10,7 +10,7 @@ Tembung Adventure adalah game aksi 2D pixel art untuk satu pemain. Pilih satu ja
 2. Hadapi tiga gelombang anak buah, baca dialog di sela pertarungan, lalu lawan bosnya.
 3. Menangkan pertarungan untuk membuka stage berikutnya. Browser menyimpan progres secara terpisah untuk tiap jagoan.
 
-Pertarungan mengandalkan pukulan, tendangan, dan elemen tiap jagoan. Setiap jagoan dan bos punya tiga skill serta satu ultimate. Jauhi area yang ditandai saat bos menyiapkan jurus. Lobi dan tiap stage punya musik sendiri. Saat dialog atau jeda, volume musik turun.
+Pertarungan mengandalkan pukulan, tendangan, dan elemen tiap jagoan. Setiap jagoan dan bos punya tiga skill serta satu ultimate. Jauhi area yang ditandai saat bos menyiapkan jurus. Tunggu tangan bos turun setelah menangkis, atau tembus dengan ultimate. Lobi dan tiap stage punya musik sendiri. Saat dialog atau jeda, volume musik turun.
 
 Pilih **Pecundang** (mudah), **Jagoan** (normal), atau **Pentolan** (sulit). HP preman dan bos di Pentolan naik 50% dari Jagoan, dan bos lebih sering pakai jurus. Menang lawan bos di Kualanamu untuk membuka **Abang Abangan Koncet** (sangat sulit) bagi semua jagoan.
 
@@ -22,8 +22,9 @@ Bar jurus di bawah arena menunjukkan tombol, nama, dan waktu tunggu tiap skill. 
 | --- | --- | --- |
 | Ahmad | Api | Tinju Bara / Luncur Pijar / Sembur Bara / **Lingkar Bara** |
 | Yoga | Petir | Sambar Garis / Langkah Tegangan / Sambar Langit / **Jaring Kilat** |
-| Fatih Anggi | Tanah | Retak Tanah / Teguh / Dorong Batu / **Gempa Gambir** |
+| Anggi | Tanah | Retak Tanah / Teguh / Dorong Batu / **Gempa Gambir** |
 | Dinda | Air | Arus Datar / Tirai Air / Pusaran Parit / **Arus Balik** |
+| Fatih | Angin | Hembus Samping / Putar Angin / Tarik Pusaran / **Langit Berputar** |
 
 ### Stage
 

@@ -1,6 +1,6 @@
 # Paket aset konsep — Tembung Adventure
 
-Gambar dalam folder ini dibuat khusus untuk Tembung Adventure menggunakan **imagegen bawaan** pada 10 Desember 2026. Tiga tangkapan layar dari pengguna dipakai sebagai acuan umum untuk genre, perspektif, dan rasa pixel art; tidak ada gambar yang diedit atau dipakai ulang. Aset di bawah juga disalin ke `public/game/` untuk runtime. Nama file lama dipertahankan sebagai ID internal agar progres tersimpan tetap bisa dibaca: `raka` tampil sebagai Ahmad, `nala` sebagai Dinda, dan `bima` sebagai Fatih Anggi. Yoga memakai file `yoga-*` untuk ilustrasi terbaru, sementara ID progresnya tetap `sari`.
+Gambar dalam folder ini dibuat khusus untuk Tembung Adventure menggunakan **imagegen bawaan** pada 10 Desember 2026. Tiga tangkapan layar dari pengguna menjadi acuan genre, perspektif, dan pixel art. Aset runtime tersedia di `public/game/`. ID progres `raka`, `nala`, `bima`, dan `sari` dipakai untuk Ahmad, Dinda, Anggi, dan Yoga. Fatih memakai ID progres `fatih`.
 
 ## Manifest
 
@@ -14,16 +14,19 @@ Gambar dalam folder ini dibuat khusus untuk Tembung Adventure menggunakan **imag
 | stage-05 | [Kualanamu](concept/stages/05-kualanamu.png) | 1672 × 941 RGB | Latar statis stage 5 |
 | fighter-ahmad | [Ahmad](concept/fighters/raka-bara.png) | 1199 × 1312 RGBA | Pilih karakter / acuan sprite |
 | fighter-dinda | [Dinda](concept/fighters/nala-ombak.png) | 1217 × 1293 RGBA | Pilih karakter / acuan sprite |
-| fighter-fatih | [Fatih Anggi](concept/fighters/bima-tanah.png) | 1246 × 1262 RGBA | Pilih karakter / acuan sprite |
+| fighter-anggi | [Anggi](concept/fighters/bima-tanah.png) | 1246 × 1262 RGBA | Pilih karakter / acuan sprite |
 | fighter-yoga | [Yoga](concept/fighters/yoga-kilat.png) | RGBA | Pilih karakter / acuan sprite |
+| fighter-fatih | [Fatih](../public/game/fighters/fatih-angin.png) | RGBA | Pilih karakter, idle, dan adegan cerita |
 
 ### Aset gameplay tambahan
 
 | Kelompok | File | Pemakaian |
 |---|---|---|
 | Pose hero | `concept/fighters/poses/{raka,nala,bima,yoga}-{walk,walk2,jump,punch,kick,ko}.png` | Lompat, serang, KO, dan arsip dua pose jalan lama |
-| Siklus jalan | `public/game/fighters/walk/{raka,yoga,bima,nala}.png` | Delapan pose per jagoan. Setiap kaki bergantian kontak, menahan beban, lewat, dan terangkat. |
-| Tendangan dasar | `public/game/fighters/kick/{raka,yoga,bima,nala}.png` | Delapan pose per jagoan dalam sel 448 × 448. Frame kelima menunjukkan kaki terjulur penuh dan bertepatan dengan hantaman. |
+| Pose dasar Fatih | `public/game/fighters/poses/fatih-{jump,punch,ko}.png` | Lompat, pukul, dan rebah |
+| Siklus jalan | `public/game/fighters/walk/` | Delapan pose per jagoan. Setiap kaki bergantian kontak, menahan beban, lewat, dan terangkat. |
+| Tendangan dasar | `public/game/fighters/kick/` | Delapan pose per jagoan dalam sel 448 × 448. Frame kelima menunjukkan kaki terjulur penuh dan bertepatan dengan hantaman. |
+| Tangkis | `public/game/{fighters,enemies}/guard/` | Empat pose per jagoan dan bos dalam sel 448 × 448. Kedua lengan terangkat secara bertahap dan kembali turun saat tangkis selesai. |
 | Pose jurus | `public/game/{fighters,enemies}/skills/` | Empat kolom untuk skill 1–3 dan ultimate. Tiga baris untuk ancang-ancang, pelepasan, dan pemulihan. |
 | Pose bos tumbang | `public/game/enemies/defeat/{peluit,rawa,kabel,peti,gema}/` | Empat frame per bos dari oleng hingga rebah. Frame rebah juga dipakai di dialog setelah bos kalah. |
 | Pose senjata hero | `concept/fighters/poses/{raka,nala,bima,yoga}-{golok,pentungan}-{punch,kick}.png` | Enam belas pose tersimpan sebagai arsip aset |
@@ -59,7 +62,7 @@ Atlas bos tumbang digambar dengan ImageGen dari potret bos masing-masing. Urutan
 
 ### Efek jurus dan ilustrasi menu
 
-- `public/game/effects/fighters/` dan `public/game/effects/bosses/` berisi sembilan atlas ImageGen. Empat kolom mengikuti urutan skill 1, skill 2, skill 3, dan ultimate. Baris pertama adalah efek saat jurus dilepas, baris kedua adalah versi yang mulai buyar. Ukuran tiap sel 384 × 384.
+- `public/game/effects/fighters/` dan `public/game/effects/bosses/` berisi sepuluh atlas ImageGen. Empat kolom mengikuti urutan skill 1, skill 2, skill 3, dan ultimate. Baris pertama adalah efek saat jurus dilepas, baris kedua adalah versi yang mulai buyar. Ukuran tiap sel 384 × 384.
 - `public/game/home/simpang-beo-cover.png` adalah ilustrasi ImageGen untuk menu. Susunan memakai tugu dan empat desain jagoan dari aset game sebagai acuan.
 - Judul menu memakai Barlow Condensed Black yang dihosting bersama game. [Lisensi font](../app/fonts/barlow-OFL.txt)
 
@@ -101,7 +104,7 @@ Deskripsi lama tentang Simpang Beo menyebut patung burung beo di atas tiang puti
 
 > Use case: stylized-concept. Asset type: original playable fighter full-body character concept sprite for a 2D fighting game. Nala Ombak, young adult Indonesian woman courier from Lau Dendang, agile lean silhouette, teal rain jacket, dark navy tapered pants, practical shoes, hair in a secure high bun, blue finger wraps. Water element; small separate water ribbon curling around her forearm. Standing combat-ready three-quarter side view facing right, whole body including feet visible, centered, generous padding, single character. Hand-crafted 16-bit inspired pixel art, crisp square pixel clusters, limited palette, strong readable silhouette, consistent 3/4 side-view game sprite proportions. Genuine transparent background. No text, no logos, no weapons, no other characters, no HUD, no watermark, no copied design from reference.
 
-### Fatih Anggi (prompt konsep awal: Bima Tanah)
+### Anggi (prompt konsep awal Bima Tanah)
 
 > Use case: stylized-concept. Asset type: original playable fighter full-body character concept sprite for a 2D fighting game. Bima Tanah, Indonesian adult male market porter from Pajak Gambir, broad sturdy silhouette, olive sleeveless outer vest over cream shirt, loose dark brown work pants, sturdy sandals or boots, cloth wrist wraps. Earth element; a few small separate ochre stone chips hovering near grounded fist. Standing combat-ready three-quarter side view facing right, whole body including feet visible, centered, generous padding, single character. Hand-crafted 16-bit inspired pixel art, crisp square pixel clusters, limited palette, strong readable silhouette, consistent 3/4 side-view game sprite proportions. Genuine transparent background. No text, no logos, no weapons, no other characters, no HUD, no watermark, no copied design from reference.
 

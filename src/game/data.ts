@@ -38,7 +38,7 @@ export const fighters: Record<FighterId, FighterDefinition> = {
     ultimate: { name: "Arus Balik", damage: 28, range: 185, duration: 0.88 },
   },
   bima: {
-    id: "bima", name: "Fatih Anggi", epithet: "Penjaga Pajak Gambir", origin: "Pajak Gambir", element: "Tanah",
+    id: "bima", name: "Anggi", epithet: "Penjaga Pajak Gambir", origin: "Pajak Gambir", element: "Tanah",
     color: 0x746b39, accent: "#d2b071", accentRgb: 0xd2b071, hp: 120, speed: 160,
     portrait: "/game/fighters/bima-tanah.png",
     special1: { name: "Retak Tanah", damage: 14, range: 150, cooldown: 6, duration: 0.52 },
@@ -55,9 +55,18 @@ export const fighters: Record<FighterId, FighterDefinition> = {
     special3: { name: "Sambar Langit", damage: 16, range: 240, cooldown: 9, duration: 0.64 },
     ultimate: { name: "Jaring Kilat", damage: 29, range: 260, duration: 0.78 },
   },
+  fatih: {
+    id: "fatih", name: "Fatih", epithet: "Angin dari Kualanamu", origin: "Kualanamu", element: "Angin",
+    color: 0x386d58, accent: "#b2ed9b", accentRgb: 0xb2ed9b, hp: 92, speed: 248,
+    portrait: "/game/fighters/fatih-angin.png",
+    special1: { name: "Hembus Samping", damage: 11, range: 192, cooldown: 5, duration: 0.43 },
+    special2: { name: "Putar Angin", damage: 13, range: 123, cooldown: 7, duration: 0.53 },
+    special3: { name: "Tarik Pusaran", damage: 10, range: 217, cooldown: 8, duration: 0.64 },
+    ultimate: { name: "Langit Berputar", damage: 27, range: 236, duration: 0.85 },
+  },
 };
 
-export const fighterOrder: FighterId[] = ["raka", "sari", "bima", "nala"];
+export const fighterOrder: FighterId[] = ["raka", "sari", "bima", "nala", "fatih"];
 
 export const bosses = [
   { name: "Bang Peluit", title: "Penguasa Simpang", element: "Angin", image: "/game/enemies/boss-peluit.png", color: 0xffb35c, move: "Tiupan Peluit", line: "Mau lewat? Izin dulu sama aku, bah!" },
@@ -78,8 +87,9 @@ export const stages = [
 export const endings: Record<FighterId, string> = {
   raka: "Ahmad kembali ke bengkel. Untuk pertama kalinya malam itu, lampu menyala tanpa berkedip.",
   nala: "Dinda menyeberangi Lau Dendang saat fajar. Jalur pulang kembali tenang.",
-  bima: "Fatih Anggi membuka lapak bersama para pedagang. Pajak Gambir kembali riuh oleh suara tawar-menawar.",
+  bima: "Anggi membuka lapak bersama para pedagang. Pajak Gambir kembali riuh oleh suara tawar-menawar.",
   sari: "Yoga menutup alat ukurnya di Batang Kuis. Sinyal ganjil itu akhirnya hilang.",
+  fatih: "Fatih duduk di warung dekat jalan masuk Kualanamu. Kedengaran lagi angin lewat di pohon, sama ibu warung manggil orang minum kopi.",
 };
 
 export const gameCredits = {

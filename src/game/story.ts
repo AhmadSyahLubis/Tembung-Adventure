@@ -78,6 +78,13 @@ const replies: Record<FighterId, Record<StoryBeat, string>> = {
     "boss-entrance": "Orang-orang udah takut kali gara-gara kau. Cukup, ya.",
     "boss-defeat": "Syukurlah, mereka bisa tenang. Aku lanjut ke tempat berikutnya.",
   },
+  fatih: {
+    arrival: "Bah, dari jauh pun kedengaran ributnya. Coba kulihat dulu siapa di depan.",
+    "after-wave-1": "Sini, lewat celah ini aja. Yang di depan biar kuurus.",
+    "after-wave-2": "Udah, pulanglah kalian. Kalau disuruh lagi, bilang sama orang rumah.",
+    "boss-entrance": "Kau yang bikin semua orang putar balik? Buka jalannya, bah.",
+    "boss-defeat": "Nah, udah bisa lewat. Aku nyusul yang satu lagi dulu.",
+  },
 };
 
 const finalReplies: Record<FighterId, string> = {
@@ -85,6 +92,7 @@ const finalReplies: Record<FighterId, string> = {
   sari: "Ini pemancar terakhirnya. Kumatikan dulu, habis itu beres.",
   bima: "Selesai urusan kita. Besok orang bisa kerja tenang lagi.",
   nala: "Kumatikan speakernya dulu. Habis itu, pulanglah kita.",
+  fatih: "Udah sunyi, kan? Yuk, kita singgah minum dulu sebelum pulang.",
 };
 
 export function getStoryScene(stageIndex: number, heroId: FighterId, beat: StoryBeat): StoryScene {
