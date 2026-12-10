@@ -41,13 +41,14 @@ Bar jurus di bawah arena menunjukkan tombol, nama, dan waktu tunggu tiap skill. 
 | --- | --- |
 | Jalan kiri / kanan | `A` / `D` |
 | Lompat | `W` |
+| Merunduk | `S` |
 | Pukul / tendang | `J` / `K` |
 | Tahan serangan | `L` |
 | Skill 1 / 2 / 3 | `U` / `I` / `P` |
 | Ultimate saat meter penuh | `O` |
 | Jeda | `Esc` |
 
-Gamepad dan tombol layar sentuh juga tersedia. Tekan **Layar penuh** di arena untuk memperbesar tampilan. Seluruh arena tetap terlihat. Musik mulai setelah interaksi pertama. Tekan ikon ♪ untuk mematikan atau menyalakan suara.
+Gamepad dan tombol layar sentuh juga tersedia. Di HP, gunakan tombol arah berbentuk silang di kiri dan tombol bertarung di kanan. Tekan **Layar penuh** di arena untuk memperbesar tampilan. Musik mulai setelah interaksi pertama. Tekan ikon ♪ untuk mematikan atau menyalakan suara.
 
 ## Jalankan lokal
 

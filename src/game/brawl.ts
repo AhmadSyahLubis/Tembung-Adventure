@@ -1,6 +1,7 @@
 import type { Controls, FighterId, Move } from "./combat";
 import { bosses, fighters } from "./data";
 import { difficulties, type Difficulty } from "./difficulty";
+import { KICK_DURATION, KICK_IMPACT_REMAINING } from "./kickCycle";
 import { WALK_STEP_DISTANCE } from "./walkCycle";
 import { abilityIds, bossSkills, isAbility, type AbilityCast, type AbilityId } from "./abilities";
 import { ENEMY_LAND_TIME, enemyFallPose } from "./enemyDefeat";
@@ -56,7 +57,7 @@ function attack(state: BrawlState, move: Move) {
   const hero = state.hero;
   const data = fighters[hero.id];
   const def = isAbility(move) ? data[move] : null;
-  const duration = def?.duration ?? (move === "kick" ? 0.4 : 0.27);
+  const duration = def?.duration ?? (move === "kick" ? KICK_DURATION : 0.27);
   const range = def?.range ?? (move === "kick" ? 115 : 92);
   const nearest = state.enemies.filter((enemy) => enemy.hp > 0 && !enemy.fleeing).sort((a, b) => Math.abs(a.x - hero.x) - Math.abs(b.x - hero.x))[0];
   if (nearest && Math.abs(nearest.x - hero.x) <= range + 40 && nearest.x !== hero.x) hero.facing = sign(nearest.x - hero.x);
@@ -69,7 +70,7 @@ function attack(state: BrawlState, move: Move) {
     else hero.cooldowns[abilityIds.indexOf(move)] = data[move].cooldown;
     return;
   }
-  resolveHeroAttack(state, move);
+  if (move !== "kick") resolveHeroAttack(state, move);
 }
 
 function resolveHeroAttack(state: BrawlState, move: Move) {
@@ -198,6 +199,7 @@ export function stepBrawl(state: BrawlState, dt: number, controls: Controls): vo
     hero.invulnerableTime = 0.4;
     state.events.push({ type: "hit", x: hero.x, source: "hero", kind: "boss" });
   }
+  const previousActionTime = hero.actionTime;
   hero.actionTime = Math.max(0, hero.actionTime - dt);
   if (hero.hp <= 0) {
     hero.action = "ko";
@@ -208,6 +210,9 @@ export function stepBrawl(state: BrawlState, dt: number, controls: Controls): vo
   if (hero.cast && hero.action === hero.cast.move && !hero.cast.released && hero.actionTime <= hero.cast.duration - hero.cast.windup) {
     hero.cast.released = true;
     resolveHeroAttack(state, hero.cast.move);
+  }
+  if (hero.action === "kick" && previousActionTime > KICK_IMPACT_REMAINING && hero.actionTime <= KICK_IMPACT_REMAINING) {
+    resolveHeroAttack(state, "kick");
   }
   if (!hero.actionTime || !isAbility(hero.action)) hero.cast = undefined;
   hero.guarding = !!controls.guard && hero.y === 0 && hero.actionTime === 0;
@@ -224,6 +229,7 @@ export function stepBrawl(state: BrawlState, dt: number, controls: Controls): vo
       : controls.special3 && hero.cooldowns[2] === 0 ? "special3"
       : controls.kick ? "kick" : controls.punch ? "punch" : null;
     if (move) attack(state, move);
+    else if (controls.crouch && hero.y === 0) hero.action = "crouch";
     else {
       const speed = fighters[hero.id].speed * (hero.slowTime > 0 ? 0.55 : 1);
       const previousX = hero.x;

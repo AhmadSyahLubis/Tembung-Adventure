@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties, type PointerEvent } from "react";
 import { abilityIds } from "@/game/abilities";
 import type { FighterId } from "@/game/combat";
 import type { BrawlEvent, BrawlHero, BrawlState } from "@/game/brawl";
@@ -21,11 +21,18 @@ type Props = {
   onFinish: (won: boolean) => void;
 };
 
-const touchButtons: Array<{ key: TouchButton; label: string; className?: string }> = [
-  { key: "left", label: "◀" }, { key: "right", label: "▶" }, { key: "up", label: "▲" },
-  { key: "down", label: "▼" }, { key: "punch", label: "Pukul", className: "hit" },
-  { key: "kick", label: "Tendang", className: "hit" }, { key: "guard", label: "Tahan" },
-];
+const directions = [
+  { key: "up", label: "Lompat", arrow: "▲" },
+  { key: "left", label: "Jalan kiri", arrow: "◀" },
+  { key: "right", label: "Jalan kanan", arrow: "▶" },
+  { key: "down", label: "Merunduk", arrow: "▼" },
+] as const;
+
+const attacks = [
+  { key: "guard", label: "Tahan" },
+  { key: "punch", label: "Pukul" },
+  { key: "kick", label: "Tendang" },
+] as const;
 
 export function GameCanvas(props: Props) {
   const mount = useRef<HTMLDivElement>(null);
@@ -81,21 +88,27 @@ export function GameCanvas(props: Props) {
   }, [props.player, props.stageIndex, props.difficulty]);
 
   const touch = (key: TouchButton, down: boolean) => hub.current?.touch(key, down);
+  const touchHold = (key: TouchButton) => ({
+    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      touch(key, true);
+    },
+    onPointerUp: () => touch(key, false),
+    onPointerCancel: () => touch(key, false),
+    onLostPointerCapture: () => touch(key, false),
+  });
   const fighter = fighters[props.player];
   const meter = props.hero?.meter ?? 0;
   return (
     <div className="arena-shell">
       <div ref={mount} className="arena-canvas" aria-label="Arena Tembung Adventure" />
       <div className="arena-controls" inert={props.controlsLocked}>
-        <div className="touch-dpad">
-          {touchButtons.slice(0, 4).map((button) => <button key={button.key} type="button"
-            onPointerDown={() => touch(button.key, true)} onPointerUp={() => touch(button.key, false)}
-            onPointerCancel={() => touch(button.key, false)} onPointerLeave={() => touch(button.key, false)}>{button.label}</button>)}
+        <div className="touch-dpad" role="group" aria-label="Tombol arah">
+          {directions.map(({ key, label, arrow }) => <button key={key} type="button" data-control={key} aria-label={label} {...touchHold(key)}>{arrow}</button>)}
         </div>
-        <div className="touch-attacks">
-          {touchButtons.slice(4).map((button) => <button key={button.key} type="button" className={button.className}
-            onPointerDown={() => touch(button.key, true)} onPointerUp={() => touch(button.key, false)}
-            onPointerCancel={() => touch(button.key, false)} onPointerLeave={() => touch(button.key, false)}>{button.label}</button>)}
+        <div className="touch-attacks" role="group" aria-label="Tombol bertarung">
+          {attacks.map(({ key, label }) => <button key={key} type="button" data-control={key} {...touchHold(key)}>{label}</button>)}
         </div>
         <div className="skill-bar" role="group" aria-label={`Jurus ${fighter.name}`} style={{ "--skill-accent": fighter.accent } as CSSProperties}>
           {abilityIds.map((move, index) => {

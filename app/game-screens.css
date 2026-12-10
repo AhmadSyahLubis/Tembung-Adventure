@@ -457,7 +457,7 @@
   }
 }
 
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 540px) and (orientation: portrait) {
   .fight-bottom { display: none; }
 
   .arena-controls {
@@ -471,32 +471,59 @@
   .arena-controls .touch-dpad,
   .arena-controls .touch-attacks {
     display: grid;
-    grid-template-columns: repeat(2, minmax(44px, auto));
     gap: 4px;
-    pointer-events: auto;
   }
 
-  .touch-dpad { grid-area: move; }
-  .touch-attacks { grid-area: attacks; }
+  .touch-dpad {
+    grid-area: move;
+    --dpad-size: clamp(44px, 6vw, 50px);
+    grid-template-columns: repeat(3, var(--dpad-size));
+    grid-template-rows: repeat(3, var(--dpad-size));
+    grid-template-areas: ". up ." "left . right" ". down .";
+    border-radius: 50%;
+    background: radial-gradient(circle, #151a24e8 37%, #151a245c 68%, transparent 70%);
+  }
+
+  .touch-dpad [data-control="up"] { grid-area: up; border-radius: 9px 9px 4px 4px; }
+  .touch-dpad [data-control="left"] { grid-area: left; border-radius: 9px 4px 4px 9px; }
+  .touch-dpad [data-control="right"] { grid-area: right; border-radius: 4px 9px 9px 4px; }
+  .touch-dpad [data-control="down"] { grid-area: down; border-radius: 4px 4px 9px 9px; }
+
+  .touch-attacks {
+    grid-area: attacks;
+    grid-template-columns: repeat(2, minmax(48px, auto));
+    grid-template-areas: "guard guard" "punch kick";
+  }
+
+  .touch-attacks [data-control="guard"] { grid-area: guard; justify-self: center; }
+  .touch-attacks [data-control="punch"] { grid-area: punch; }
+  .touch-attacks [data-control="kick"] { grid-area: kick; }
   .skill-bar { grid-area: skills; }
   .skill-card kbd { display: none; }
 
   .touch-dpad button,
   .touch-attacks button {
+    min-width: 44px;
     min-height: 44px;
-    padding: 4px;
-    border: 1px solid #8a95a1;
+    padding: 4px 7px;
+    border: 1px solid #abb6c5;
     color: #fff4de;
-    background: #131820f5;
-    font-size: 0.68rem;
+    background: #242c3a;
+    box-shadow: inset 0 -3px #080c14a8, 0 2px 4px #0009;
+    font-size: 0.72rem;
     font-weight: 800;
+    pointer-events: auto;
     touch-action: none;
     user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .touch-attacks .hit { border-color: #e9ad6f; }
+  .touch-dpad button { font-size: 1rem; }
+  .touch-attacks button { border-radius: 22px; }
+  .touch-attacks [data-control="punch"] { border-color: #f4b373; }
+  .touch-attacks [data-control="kick"] { border-color: #f18a72; }
   .touch-dpad button:active,
-  .touch-attacks button:active { color: #12151b; background: #e6a45f; }
+  .touch-attacks button:active { color: #17120e; background: #ffd08d; box-shadow: inset 0 2px #32201345; }
 }
 
 @media (orientation: portrait) {
@@ -508,13 +535,30 @@
   }
 }
 
-@media (pointer: coarse) and (orientation: portrait) {
+@media (pointer: coarse) and (orientation: portrait), (max-width: 540px) and (orientation: portrait) {
+  .fight-screen { overflow: auto; place-items: safe center; }
+  .fight-board {
+    aspect-ratio: auto;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .arena-shell,
+  .arena-canvas { height: auto; }
+  .arena-canvas { aspect-ratio: 16 / 9; background: #101319; }
+
   .arena-controls {
+    position: relative;
+    inset: auto;
+    margin: 10px clamp(8px, 3vw, 26px) 0;
     grid-template-columns: 1fr 1fr;
     grid-template-areas: "skills skills" "move attacks";
-    gap: 10px;
+    align-items: center;
+    gap: 12px;
   }
 
   .touch-dpad { justify-self: start; }
   .touch-attacks { justify-self: end; }
+  .touch-attacks button { min-height: 50px; min-width: 56px; }
 }

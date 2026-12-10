@@ -7,6 +7,7 @@ import { BOCIL_STARTLE_TIME, enemyPose } from "./enemyPose";
 import { fighterAssetId, poseAsset } from "./FighterView";
 import { poseForMotion } from "./spritePose";
 import { WALK_BASELINE, WALK_FRAME_SIZE, walkFrame } from "./walkCycle";
+import { KICK_ART_HEIGHT, KICK_BASELINE, KICK_FRAME_SIZE, kickFrame } from "./kickCycle";
 import { ABILITY_ART_HEIGHT, abilityFrame, bossSkills, isAbility } from "./abilities";
 import { EFFECT_BASELINE, EFFECT_CELL_SIZE, abilityEffect } from "./abilityEffects";
 import { ENEMY_FALL_ART_HEIGHT, ENEMY_FALL_BASELINE, ENEMY_FALL_CELL_SIZE, bossDefeatArt, enemyFallPose } from "./enemyDefeat";
@@ -25,6 +26,7 @@ export class Arena extends Phaser.Scene {
   private heroPrevious!: Phaser.GameObjects.Image;
   private heroShadow!: Phaser.GameObjects.Ellipse;
   private heroFade = 0;
+  private heroCrouch = 0;
   private bossWarning!: Phaser.GameObjects.Graphics;
   private bossCue!: Phaser.GameObjects.Text;
   private enemyViews = new Map<number, EnemyView>();
@@ -56,6 +58,7 @@ export class Arena extends Phaser.Scene {
     this.load.image(`${id}-idle`, fighters[id].portrait);
     this.load.spritesheet(`${id}-skills`, `/game/fighters/skills/${fighterAssetId(id)}.png`, skillCell);
     this.load.spritesheet(`${id}-walk`, `/game/fighters/walk/${fighterAssetId(id)}.png`, { frameWidth: WALK_FRAME_SIZE, frameHeight: WALK_FRAME_SIZE });
+    this.load.spritesheet(`${id}-kick-cycle`, `/game/fighters/kick/${fighterAssetId(id)}.png`, { frameWidth: KICK_FRAME_SIZE, frameHeight: KICK_FRAME_SIZE });
     for (const pose of ["jump", "punch", "kick", "ko"] as const) this.load.image(`${id}-${pose}`, poseAsset(id, pose));
   }
 
@@ -146,11 +149,12 @@ export class Arena extends Phaser.Scene {
     const useKo = down && t >= 0.48;
     const pose = useKo ? "ko" : poseForMotion(hero.action === "ko" ? "hurt" : hero.action, hero.y, hero.id);
     const walking = pose === "walk";
+    const kicking = !down && hero.action === "kick";
     const cast = !down && hero.action === hero.cast?.move ? hero.cast : undefined;
-    const texture = `${hero.id}-${cast ? "skills" : pose}`;
-    const frame = cast ? abilityFrame(cast, hero.actionTime) : walking ? walkFrame(hero.travelDistance) : undefined;
+    const texture = `${hero.id}-${cast ? "skills" : kicking ? "kick-cycle" : pose}`;
+    const frame = cast ? abilityFrame(cast, hero.actionTime) : kicking ? kickFrame(hero.actionTime) : walking ? walkFrame(hero.travelDistance) : undefined;
     if (this.hero.texture.key !== texture) {
-      const canBlend = frame === undefined && !/-walk$|-skills$/.test(this.hero.texture.key);
+      const canBlend = frame === undefined && !/-(walk|skills|kick-cycle)$/.test(this.hero.texture.key);
       if (canBlend) this.heroPrevious.setTexture(this.hero.texture.key);
       this.heroFade = canBlend ? 0.1 : 0;
       this.hero.setTexture(texture, frame);
@@ -163,11 +167,15 @@ export class Arena extends Phaser.Scene {
     const bounce = down && t < 0.65 ? Math.sin(Math.min(1, t / 0.65) * Math.PI) * 22 : 0;
     const height = hero.id === "bima" ? 183 : 172;
     const landing = walking ? 0 : hero.landingTime / 0.16;
-    const baseScale = useKo ? 222 / this.hero.width : height / (cast ? ABILITY_ART_HEIGHT : this.hero.height);
+    const crouch = hero.action === "crouch" ? 1 : 0;
+    this.heroCrouch = Phaser.Math.Linear(this.heroCrouch, crouch, Math.min(1, delta / 65));
+    const artHeight = cast ? ABILITY_ART_HEIGHT : kicking ? KICK_ART_HEIGHT : this.hero.height;
+    const baseline = kicking ? KICK_BASELINE / KICK_FRAME_SIZE : frame !== undefined ? WALK_BASELINE / WALK_FRAME_SIZE : 1;
+    const baseScale = useKo ? 222 / this.hero.width : height / artHeight;
     const x = hero.x + (down ? hero.facing * 17 * tumble : 0);
     const y = 458 - hero.y - bounce + (useKo ? 5 : 0);
     const tilt = useKo ? 0 : down ? hero.facing * 1.2 * tumble : hero.y > 0 ? hero.facing * Math.max(-0.08, Math.min(0.08, hero.vy / 5000)) : hero.action === "hurt" ? -hero.facing * 0.1 : 0;
-    this.hero.setOrigin(0.5, frame !== undefined ? WALK_BASELINE / WALK_FRAME_SIZE : 1).setScale(baseScale * (1 + landing * 0.1), baseScale * (1 - landing * 0.12)).setFlipX(hero.facing === -1).setPosition(x, y).setRotation(tilt);
+    this.hero.setOrigin(0.5, baseline).setScale(baseScale * (1 + landing * 0.1 + this.heroCrouch * 0.04), baseScale * (1 - landing * 0.12 - this.heroCrouch * 0.16)).setFlipX(hero.facing === -1).setPosition(x, y).setRotation(tilt);
     const fadeStrength = 0.65;
     this.hero.setAlpha((hero.invulnerableTime > 0 ? 0.7 + Math.abs(Math.sin(time * 0.035)) * 0.3 : 1) * (1 - fade * fadeStrength));
     const previousScale = this.heroPrevious.texture.key.endsWith("-ko") ? 222 / this.heroPrevious.width : height / this.heroPrevious.height;

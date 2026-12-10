@@ -4,6 +4,7 @@ import { abilityFrame, abilityIds, bossSkills } from "./abilities";
 import { fighterOrder, fighters } from "./data";
 import { WALK_STEP_DISTANCE } from "./walkCycle";
 import { availableDifficulties } from "./difficulty";
+import { kickFrame } from "./kickCycle";
 
 describe("story brawl", () => {
   it("offers the fourth difficulty only once the final stage has been cleared", () => {
@@ -123,6 +124,38 @@ describe("story brawl", () => {
     expect(child.x).toBe(start);
     stepBrawl(state, 0.25, { move: 0 });
     expect(child.x).toBeGreaterThan(start);
+  });
+
+  it.each(fighterOrder)("lets %s chamber a kick before one hit lands", (id) => {
+    const state = createBrawl(id, 0);
+    const preman = state.enemies[0];
+    preman.x = state.hero.x + 66;
+    preman.attackTimer = 99;
+    state.enemies = [preman];
+    stepBrawl(state, 1 / 60, { move: 0, kick: true });
+    expect(state.hero.action).toBe("kick");
+    expect(kickFrame(state.hero.actionTime)).toBe(0);
+    expect(preman.hp).toBe(preman.maxHp);
+    expect(state.events).toHaveLength(0);
+    stepBrawl(state, 0.08, { move: 0 });
+    expect(kickFrame(state.hero.actionTime)).toBeLessThan(4);
+    expect(preman.hp).toBe(preman.maxHp);
+    stepBrawl(state, 0.05, { move: 0 });
+    expect(kickFrame(state.hero.actionTime)).toBe(4);
+    expect(preman.hp).toBe(preman.maxHp - 12);
+    expect(state.events.filter((event) => event.type === "attack" && event.move === "kick")).toHaveLength(1);
+    stepBrawl(state, 0.1, { move: 0 });
+    expect(kickFrame(state.hero.actionTime)).toBe(5);
+    expect(preman.hp).toBe(preman.maxHp - 12);
+    expect(state.events.some((event) => event.type === "attack" && event.move === "kick")).toBe(false);
+  });
+
+  it("returns to a standing stance when the down control is released", () => {
+    const state = createBrawl("raka", 0);
+    stepBrawl(state, 1 / 60, { move: 0, crouch: true });
+    expect(state.hero.action).toBe("crouch");
+    stepBrawl(state, 1 / 60, { move: 0 });
+    expect(state.hero.action).toBe("idle");
   });
 
   it("lands a knocked out preman once and leaves the body on the floor before dialogue", () => {
