@@ -1,0 +1,228 @@
+import * as Phaser from "phaser";
+import type { Controls, FighterId } from "./combat";
+import { advanceBrawl, createBrawl, stepBrawl, type BrawlEnemy, type BrawlEvent, type BrawlState, type WeaponKind } from "./brawl";
+import { bosses, fighters, stages } from "./data";
+import { enemyPose } from "./enemyPose";
+import { armedPoseAsset, poseAsset } from "./FighterView";
+import { poseForMotion } from "./spritePose";
+import { weaponHandPose } from "./weaponPose";
+
+export type ArenaOptions = {
+  player: FighterId; stageIndex: number; weapon: WeaponKind | null; getControls: () => Controls; isPaused: () => boolean; getContinueToken: () => number;
+  onSnapshot: (state: BrawlState) => void; onEvent: (event: BrawlEvent, fighter: FighterId) => void; onFinish: (won: boolean, weapon: WeaponKind | null) => void;
+};
+type EnemyView = { image: Phaser.GameObjects.Image; attackImage?: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; bar: Phaser.GameObjects.Graphics };
+const ease = (t: number) => 1 - (1 - Math.min(1, t)) ** 3;
+
+export class Arena extends Phaser.Scene {
+  private options: ArenaOptions;
+  private brawl: BrawlState;
+  private hero!: Phaser.GameObjects.Image;
+  private heroPrevious!: Phaser.GameObjects.Image;
+  private heroShadow!: Phaser.GameObjects.Ellipse;
+  private heldWeapon!: Phaser.GameObjects.Image;
+  private heroFade = 0;
+  private enemyViews = new Map<number, EnemyView>();
+  private dropViews = new Map<number, Phaser.GameObjects.Image>();
+  private banner!: Phaser.GameObjects.Text;
+  private accumulator = 0;
+  private frame = 0;
+  private finished = false;
+  private seenContinueToken: number;
+
+  constructor(options: ArenaOptions) { super({ key: "arena" }); this.options = options; this.brawl = createBrawl(options.player, options.stageIndex, options.weapon); this.seenContinueToken = options.getContinueToken(); }
+
+  preload() {
+    this.load.image("stage", stages[this.options.stageIndex].image);
+    this.load.image("preman", "/game/enemies/preman.png");
+    this.load.image("bocil", "/game/enemies/bocil-usil.png");
+    this.load.image("boss", bosses[this.options.stageIndex].image);
+    this.load.image("boss-attack", bosses[this.options.stageIndex].image.replace(".png", "-attack.png"));
+    this.load.spritesheet("preman-moves", "/game/enemies/preman-moves.png", { frameWidth: 627, frameHeight: 627 });
+    this.load.spritesheet("bocil-moves", "/game/enemies/bocil-usil-moves.png", { frameWidth: 627, frameHeight: 627 });
+    this.load.spritesheet("boss-moves", bosses[this.options.stageIndex].image.replace(".png", "-moves.png"), { frameWidth: 627, frameHeight: 627 });
+    for (const weapon of ["golok", "pentungan"] as const) this.load.svg(`weapon-${weapon}`, `/game/weapons/${weapon}.svg`, { width: 64, height: 64 });
+    const id = this.options.player;
+    this.load.image(`${id}-idle`, fighters[id].portrait);
+    for (const pose of ["walk", "walk2", "jump", "punch", "kick", "ko"] as const) this.load.image(`${id}-${pose}`, poseAsset(id, pose));
+    for (const weapon of ["golok", "pentungan"] as const) for (const move of ["punch", "kick"] as const) this.load.image(`${id}-${weapon}-${move}`, armedPoseAsset(id, weapon, move));
+  }
+
+  create() {
+    this.cameras.main.setBackgroundColor("#1d202a");
+    this.add.image(480, 270, "stage").setDisplaySize(960, 540).setDepth(0);
+    const shade = this.add.graphics().setDepth(1);
+    shade.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.04, 0.04, 0.25, 0.25).fillRect(0, 340, 960, 200);
+    this.heroShadow = this.add.ellipse(210, 465, 95, 16, 0x05070b, 0.55).setDepth(2);
+    this.hero = this.add.image(210, 458, `${this.options.player}-idle`).setOrigin(0.5, 1).setDepth(5);
+    this.heroPrevious = this.add.image(210, 458, `${this.options.player}-idle`).setOrigin(0.5, 1).setDepth(4.9).setAlpha(0);
+    this.heldWeapon = this.add.image(210, 340, "weapon-golok").setOrigin(0.42, 0.62).setDisplaySize(62, 62).setDepth(4.95).setVisible(false);
+    this.banner = this.add.text(480, 166, "GELOMBANG 1 / 4", { fontFamily: "Arial Black, sans-serif", fontSize: "25px", color: "#fff5d9", stroke: "#15202a", strokeThickness: 6 }).setOrigin(0.5).setDepth(20);
+    this.tweens.add({ targets: this.banner, alpha: 0, delay: 900, duration: 360 });
+    this.options.onSnapshot(this.snapshot());
+  }
+
+  private snapshot(): BrawlState {
+    return { ...this.brawl, hero: { ...this.brawl.hero, cooldowns: [...this.brawl.hero.cooldowns] }, enemies: this.brawl.enemies.map((enemy) => ({ ...enemy })), drops: this.brawl.drops.map((drop) => ({ ...drop })), events: [...this.brawl.events] };
+  }
+
+  private effect(event: BrawlEvent) {
+    if (event.type === "wave") {
+      this.banner.setText(this.brawl.wave === 4 ? `${bosses[this.options.stageIndex].name.toUpperCase()} MUNCUL` : `GELOMBANG ${this.brawl.wave} / 4`).setAlpha(1).setScale(0.8);
+      this.tweens.add({ targets: this.banner, scale: 1, alpha: 0, duration: 1400, ease: "Back.Out" });
+      return;
+    }
+    if (event.type === "flee") {
+      const label = this.add.text(event.x, 305, "KABUR!", { fontSize: "18px", fontFamily: "Arial Black", color: "#ffe8a8", stroke: "#21232b", strokeThickness: 4 }).setOrigin(0.5).setDepth(16);
+      this.tweens.add({ targets: label, y: 260, alpha: 0, duration: 650, onComplete: () => label.destroy() });
+      return;
+    }
+    if (event.type === "drop" || event.type === "pickup" || event.type === "weapon_break") {
+      const label = this.add.text(event.x, event.type === "drop" ? 407 : 320, event.type === "drop" ? `${event.weapon?.toUpperCase()} JATUH` : event.type === "pickup" ? `${event.weapon?.toUpperCase()} ×6` : "SENJATA HABIS", { fontFamily: "Arial Black", fontSize: "15px", color: event.type === "pickup" ? "#fff2b1" : "#e8d1a7", stroke: "#1a2024", strokeThickness: 4 }).setOrigin(0.5).setDepth(16);
+      this.tweens.add({ targets: label, y: label.y - 38, alpha: 0, duration: 850, onComplete: () => label.destroy() });
+      return;
+    }
+    if (event.type === "land" || event.type === "step") {
+      const dust = this.add.graphics().setPosition(event.x, 455).setDepth(6);
+      dust.fillStyle(0xe2d6bc, event.type === "land" ? 0.65 : 0.34).fillEllipse(0, 0, event.type === "land" ? 70 : 34, 10);
+      this.tweens.add({ targets: dust, alpha: 0, scaleX: 1.7, scaleY: 0.3, duration: event.type === "land" ? 280 : 170, onComplete: () => dust.destroy() });
+      return;
+    }
+    if (!["attack", "hit", "guard", "ko", "shield", "dash"].includes(event.type)) return;
+    const special = event.move?.startsWith("special") || event.move === "ultimate";
+    const color = event.source === "hero" ? fighters[this.options.player].accentRgb : event.kind === "boss" || event.attackKind === "special" ? bosses[this.options.stageIndex].color : 0xf3d6a1;
+    const effect = this.add.graphics().setPosition(event.x, event.type === "shield" ? 390 : 365).setDepth(12);
+    if (event.type === "shield") effect.lineStyle(5, color, 0.8).strokeEllipse(0, 0, 100, 125);
+    else if (["hit", "ko", "guard"].includes(event.type)) {
+      effect.lineStyle(5, color, 0.9).strokeCircle(0, 0, event.type === "ko" ? 37 : 23);
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; effect.lineBetween(Math.cos(a) * 8, Math.sin(a) * 8, Math.cos(a) * 42, Math.sin(a) * 42); }
+    } else if (event.weapon) {
+      effect.lineStyle(event.weapon === "golok" ? 6 : 9, event.weapon === "golok" ? 0xe4f3ee : 0xd6a46c, 0.9);
+      if (event.weapon === "golok") effect.beginPath().arc(0, 0, 66, -1.2, 0.5).strokePath();
+      else effect.strokeEllipse(26, 0, 85, 32);
+    } else if (event.source === "enemy" && event.attackKind === "special") {
+      const stage = this.options.stageIndex;
+      effect.lineStyle(5, color, 0.85);
+      if (stage === 0) { effect.strokeEllipse(0, 0, 150, 50).strokeEllipse(0, 0, 95, 32); }
+      if (stage === 1) { effect.strokeEllipse(0, 16, 170, 38).strokeEllipse(0, 5, 120, 26); }
+      if (stage === 2) { effect.lineBetween(-70, -40, -15, 4).lineBetween(-15, 4, -35, 35).lineBetween(-35, 35, 75, -6); }
+      if (stage === 3) { effect.strokeRect(-64, 6, 128, 34).lineBetween(-80, 40, 80, 40); }
+      if (stage === 4) { effect.strokeCircle(0, 0, 70).strokeCircle(0, 0, 42).strokeCircle(0, 0, 18); }
+    } else if (special) effect.lineStyle(5, color, 0.8).strokeEllipse(0, 0, event.move === "ultimate" ? 240 : 135, 48);
+    else effect.lineStyle(4, 0xffffff, 0.8).strokeEllipse(0, 0, 58, 25);
+    this.tweens.add({ targets: effect, alpha: 0, scale: 1.45, duration: special ? 420 : 220, onComplete: () => effect.destroy() });
+  }
+
+  private drawHero(time: number, delta: number) {
+    const hero = this.brawl.hero;
+    const t = hero.downTime;
+    const down = hero.hp <= 0;
+    const useKo = down && t >= 0.48;
+    const pose = useKo ? "ko" : poseForMotion(hero.action === "ko" ? "hurt" : hero.action, hero.y, hero.travelDistance, hero.id);
+    const armedMove = (hero.action === "punch" || hero.action === "kick") && (hero.swingWeapon ?? hero.weapon) ? hero.action : null;
+    const texture = armedMove ? `${hero.id}-${hero.swingWeapon ?? hero.weapon}-${armedMove}` : `${hero.id}-${pose}`;
+    if (this.hero.texture.key !== texture) {
+      this.heroPrevious.setTexture(this.hero.texture.key);
+      this.heroFade = 0.1;
+      this.hero.setTexture(texture);
+    }
+    this.heroFade = Math.max(0, this.heroFade - Math.min(delta, 80) / 1000);
+    const fade = this.heroFade / 0.1;
+    const walking = hero.action === "walk" && hero.y === 0;
+    const gait = walking ? Math.sin(hero.travelDistance / 35 * Math.PI) : 0;
+    const bob = walking ? Math.abs(gait) * 4 : 0;
+    const tumble = down ? ease(t / 0.5) : 0;
+    const bounce = down && t < 0.65 ? Math.sin(Math.min(1, t / 0.65) * Math.PI) * 22 : 0;
+    const height = hero.id === "bima" ? 183 : 172;
+    const landing = hero.landingTime / 0.16;
+    const baseScale = useKo ? 222 / this.hero.width : height / this.hero.height;
+    const x = hero.x + (down ? hero.facing * 17 * tumble : walking ? hero.facing * gait * 2 : 0);
+    const y = 458 - hero.y + bob - bounce + (useKo ? 5 : 0);
+    const tilt = useKo ? 0 : down ? hero.facing * 1.2 * tumble : hero.y > 0 ? hero.facing * Math.max(-0.08, Math.min(0.08, hero.vy / 5000)) : walking ? hero.facing * gait * 0.025 : hero.action === "hurt" ? -hero.facing * 0.1 : 0;
+    this.hero.setScale(baseScale * (1 + landing * 0.1), baseScale * (1 - landing * 0.12)).setFlipX(hero.facing === -1).setPosition(x, y).setRotation(tilt);
+    const fadeStrength = walking ? 0.36 : 0.65;
+    this.hero.setAlpha((hero.invulnerableTime > 0 ? 0.7 + Math.abs(Math.sin(time * 0.035)) * 0.3 : 1) * (1 - fade * fadeStrength));
+    const previousScale = this.heroPrevious.texture.key.endsWith("-ko") ? 222 / this.heroPrevious.width : height / this.heroPrevious.height;
+    this.heroPrevious.setOrigin(0.5, 1).setScale(previousScale * (1 + landing * 0.1), previousScale * (1 - landing * 0.12)).setFlipX(hero.facing === -1).setPosition(x, y).setRotation(tilt).setAlpha(fade * fadeStrength);
+    this.heroShadow.setPosition(hero.x, 465).setScale(down ? 1.45 : 1).setAlpha(Math.max(0.16, 0.5 - hero.y / 500));
+    const grip = down || armedMove ? null : weaponHandPose(hero, pose);
+    this.heldWeapon.setVisible(!!grip);
+    if (grip) {
+      const key = `weapon-${grip.kind}`;
+      if (this.heldWeapon.texture.key !== key) this.heldWeapon.setTexture(key);
+      this.heldWeapon.setPosition(grip.x, grip.y).setFlipX(hero.facing === -1).setRotation(grip.rotation);
+    }
+  }
+
+  private drawEnemy(enemy: BrawlEnemy, time: number) {
+    let view = this.enemyViews.get(enemy.id);
+    if (!view) {
+      view = { shadow: this.add.ellipse(enemy.x, 465, enemy.kind === "boss" ? 125 : 86, 14, 0x05070b, 0.5).setDepth(2), image: this.add.image(enemy.x, 458, enemy.kind).setOrigin(0.5, 1).setDepth(4), attackImage: enemy.kind === "boss" ? this.add.image(enemy.x, 458, "boss-attack").setOrigin(0.5, 1).setDepth(5).setAlpha(0) : undefined, bar: this.add.graphics().setDepth(8) };
+      this.enemyViews.set(enemy.id, view);
+    }
+    const { image, shadow, bar } = view;
+    const pose = enemyPose(enemy);
+    if (pose.atlas) image.setTexture(`${enemy.kind}-moves`, pose.frame);
+    else image.setTexture(enemy.kind);
+    image.setOrigin(0.5, pose.atlas ? 0.94 : 1);
+    if (enemy.kind !== "boss") image.setTint([0xffe2ca, 0xc5ffff, 0xd4dcff, 0xffdfaf, 0xe9d2ff][this.options.stageIndex]);
+    const t = enemy.downTime;
+    const down = enemy.hp <= 0 && !enemy.fleeing;
+    const topple = down ? ease(t / 0.65) : 0;
+    const height = enemy.kind === "boss" ? 187 : enemy.kind === "bocil" ? 103 : 151;
+    const fleeHop = enemy.fleeing ? Math.abs(Math.sin(time * 0.026)) * 22 : 0;
+    const recoil = down && t < 0.65 ? Math.sin(Math.min(1, t / 0.65) * Math.PI) * 18 : 0;
+    const breath = enemy.kind === "boss" && !down && enemy.action === "idle" ? Math.sin(time * 0.0032) * 0.012 : 0;
+    const scale = height / image.height * (pose.atlas ? 1.13 : 1);
+    const thrust = enemy.action === "attack" ? Math.sin((1 - enemy.actionTime / 0.42) * Math.PI) * (enemy.attackKind === "kick" ? 12 : 8) : 0;
+    image.setScale(scale * (1 - breath / 2), scale * (1 + breath)).setFlipX(enemy.facing === -1).setPosition(enemy.x + enemy.facing * thrust, 458 - fleeHop - recoil + topple * 16);
+    image.setRotation(down ? -enemy.facing * 1.35 * topple : enemy.action === "hurt" ? -enemy.facing * 0.13 : enemy.action === "attack" ? enemy.facing * 0.045 : 0);
+    const attackProgress = enemy.kind === "boss" && enemy.action === "attack" && enemy.attackKind === "special" && enemy.actionTime > 0 ? 1 - enemy.actionTime / 0.42 : 0;
+    const attackBlend = attackProgress > 0 ? Math.min(1, attackProgress / 0.24, (1 - attackProgress) / 0.26) : 0;
+    image.setAlpha(enemy.fleeing ? Math.max(0, 1 - enemy.actionTime / 0.8) : down ? Math.max(0.42, 1 - Math.max(0, t - 0.65) * 0.8) : enemy.hitFlash > 0 ? 0.65 : 1 - attackBlend);
+    if (view.attackImage) view.attackImage.setScale(height / view.attackImage.height).setFlipX(enemy.facing === -1).setPosition(enemy.x + enemy.facing * 12 * attackBlend, 458 - 4 * attackBlend).setRotation(enemy.facing * 0.045 * attackBlend).setAlpha(down ? 0 : attackBlend);
+    shadow.setPosition(enemy.x, 465).setScale(down ? 1 + topple * 0.5 : 1).setAlpha(enemy.fleeing ? 0.2 : 0.5);
+    bar.clear();
+    if (enemy.hp > 0 && !enemy.fleeing) {
+      const width = enemy.kind === "boss" ? 112 : 68;
+      const y = enemy.kind === "boss" ? 250 : enemy.kind === "bocil" ? 333 : 286;
+      bar.fillStyle(0x101821, 0.85).fillRect(enemy.x - width / 2 - 2, y - 2, width + 4, 9);
+      bar.fillStyle(enemy.kind === "boss" ? bosses[this.options.stageIndex].color : enemy.kind === "bocil" ? 0xf2df85 : 0xd47a62).fillRect(enemy.x - width / 2, y, width * enemy.hp / enemy.maxHp, 5);
+    }
+  }
+
+  update(time: number, delta: number) {
+    if (this.options.isPaused()) return;
+    const continueToken = this.options.getContinueToken();
+    if (continueToken !== this.seenContinueToken) {
+      this.seenContinueToken = continueToken;
+      if (this.brawl.phase === "dialogue") {
+        advanceBrawl(this.brawl);
+        for (const event of this.brawl.events) { this.options.onEvent(event, this.options.player); this.effect(event); }
+        this.options.onSnapshot(this.snapshot());
+      }
+    }
+    this.accumulator += Math.min(delta, 80) / 1000;
+    let steps = 0;
+    while (this.accumulator >= 1 / 60 && steps < 5 && !this.finished) {
+      stepBrawl(this.brawl, 1 / 60, this.options.getControls());
+      for (const event of this.brawl.events) { this.options.onEvent(event, this.options.player); this.effect(event); }
+      this.frame++;
+      if (this.frame % 6 === 0 || this.brawl.events.length) this.options.onSnapshot(this.snapshot());
+      if (this.brawl.phase === "victory" || this.brawl.phase === "defeat") { this.finished = true; this.options.onSnapshot(this.snapshot()); this.time.delayedCall(550, () => this.options.onFinish(this.brawl.phase === "victory", this.brawl.hero.weapon)); }
+      this.accumulator -= 1 / 60;
+      steps++;
+    }
+    this.drawHero(time, delta);
+    const ids = new Set(this.brawl.enemies.map((enemy) => enemy.id));
+    for (const [id, view] of this.enemyViews) if (!ids.has(id)) { view.image.destroy(); view.attackImage?.destroy(); view.shadow.destroy(); view.bar.destroy(); this.enemyViews.delete(id); }
+    for (const enemy of this.brawl.enemies) this.drawEnemy(enemy, time);
+    const dropIds = new Set(this.brawl.drops.map((drop) => drop.id));
+    for (const [id, image] of this.dropViews) if (!dropIds.has(id)) { image.destroy(); this.dropViews.delete(id); }
+    for (const drop of this.brawl.drops) {
+      let image = this.dropViews.get(drop.id);
+      if (!image) { image = this.add.image(drop.x, 422, `weapon-${drop.kind}`).setDisplaySize(46, 46).setDepth(7); this.dropViews.set(drop.id, image); }
+      image.setPosition(drop.x, 423 - Math.abs(Math.sin(time * 0.008 + drop.id)) * 11).setRotation(Math.sin(time * 0.004 + drop.id) * 0.14).setAlpha(Math.min(1, drop.life));
+    }
+  }
+}

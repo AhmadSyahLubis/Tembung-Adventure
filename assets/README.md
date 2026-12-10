@@ -1,0 +1,82 @@
+# Paket aset konsep — Gema Tembung
+
+Gambar dalam folder ini dibuat khusus untuk Gema Tembung menggunakan **imagegen bawaan** pada 10 Desember 2026. Tiga tangkapan layar dari pengguna dipakai sebagai acuan umum untuk genre, perspektif, dan rasa pixel art; tidak ada gambar yang diedit atau dipakai ulang. Aset di bawah juga disalin ke `public/game/` untuk runtime. Nama file lama dipertahankan sebagai ID internal agar progres tersimpan tetap bisa dibaca: `raka` tampil sebagai Ahmad, `nala` sebagai Dinda, dan `bima` sebagai Fatih Anggi. Yoga memakai file `yoga-*` untuk ilustrasi terbaru, sementara ID progresnya tetap `sari`.
+
+## Manifest
+
+| ID | File | Ukuran | Pemakaian awal |
+|---|---|---:|---|
+| stage-01 | [Simpang Beo](concept/stages/01-simpang-beo.png) | 1672 × 941 RGB | Varian stage 1 |
+| stage-01b | [Simpang Beo dengan tugu beo](concept/stages/01b-simpang-beo-tugu.png) | 1672 × 941 RGB | Latar default stage 1 |
+| stage-02 | [Lau Dendang](concept/stages/02-lau-dendang.png) | 1672 × 941 RGB | Latar statis stage 2 |
+| stage-03 | [Tembung](concept/stages/03-tembung.png) | 1672 × 941 RGB | Latar statis stage 3 |
+| stage-04 | [Pajak Gambir](concept/stages/04-pajak-gambir.png) | 1672 × 941 RGB | Latar statis stage 4 |
+| stage-05 | [Kualanamu](concept/stages/05-kualanamu.png) | 1672 × 941 RGB | Latar statis stage 5 |
+| fighter-ahmad | [Ahmad](concept/fighters/raka-bara.png) | 1199 × 1312 RGBA | Pilih karakter / acuan sprite |
+| fighter-dinda | [Dinda](concept/fighters/nala-ombak.png) | 1217 × 1293 RGBA | Pilih karakter / acuan sprite |
+| fighter-fatih | [Fatih Anggi](concept/fighters/bima-tanah.png) | 1246 × 1262 RGBA | Pilih karakter / acuan sprite |
+| fighter-yoga | [Yoga](concept/fighters/yoga-kilat.png) | RGBA | Pilih karakter / acuan sprite |
+
+### Aset gameplay tambahan
+
+| Kelompok | File | Pemakaian |
+|---|---|---|
+| Pose hero | `concept/fighters/poses/{raka,nala,bima,yoga}-{walk,walk2,jump,punch,kick,ko}.png` | Dua langkah, lompat, serang, dan KO per pahlawan |
+| Pose senjata hero | `concept/fighters/poses/{raka,nala,bima,yoga}-{golok,pentungan}-{punch,kick}.png` | Enam belas pose pukul dan tendang dengan senjata tetap di genggaman |
+| Musuh umum | [Preman](concept/enemies/preman.png), [bocil usil](concept/enemies/bocil-usil.png) | Tiga gelombang awal tiap stage; bocil kabur saat tertangkap |
+| Atlas gerak musuh | `concept/enemies/{preman,bocil-usil,boss-peluit,boss-rawa,boss-kabel,boss-peti,boss-gema}-moves.png` | Empat frame per musuh: langkah kiri, langkah kanan, pukul, tendang atau prank |
+| Bos stage | [Bang Peluit](concept/enemies/boss-peluit.png), [Si Rawa](concept/enemies/boss-rawa.png), [Guntur Kabel](concept/enemies/boss-kabel.png), [Damar Peti](concept/enemies/boss-peti.png), [Arga Gema](concept/enemies/boss-gema.png) | Musuh akhir kelima stage |
+| Pose jurus bos | `concept/enemies/boss-{peluit,rawa,kabel,peti,gema}-attack.png` | Frame serang khas bos dengan transisi blend |
+| Senjata | [Golok](concept/weapons/golok.svg), [pentungan](concept/weapons/pentungan.svg) | Pickup acak dari preman/bos, dibuat sebagai SVG orisinal |
+
+Pose hero, musuh, dan senjata tambahan dibuat dengan mengedit aset konsep orisinal masing-masing melalui imagegen agar identitas visual tetap konsisten. PNG hero/bos memakai transparansi; dua SVG senjata dibuat langsung sebagai vektor. Musik dan efek suara dibuat prosedural melalui Web Audio dan tidak memakai file pihak ketiga.
+
+## Prompt final
+
+Semua permintaan menggunakan built-in `image_gen__imagegen`; `transparent_background` bernilai `false` untuk stage dan `true` untuk karakter. Teks berikut adalah prompt yang dipakai agar arah visual dapat direproduksi.
+
+### Stage 1 — Simpang Beo
+
+> Use case: stylized-concept. Asset type: original 2D fighting game stage background, stage 1 of 5. Primary request: Simpang Beo street junction in Lau Dendang, Deli Serdang, Indonesia, reimagined as an original side-view pixel-art arena. Wide horizontal 16:9 composition; empty central fighting lane occupying lower 30%, visual depth through three parallax-like layers; small roadside food stalls, junction road signs without legible text, motorbikes parked far in background, electrical wires, warm late afternoon light, subtle local neighborhood character. Detailed hand-crafted 16-bit inspired pixel art with crisp block clusters and limited palette, strong silhouettes, rich but controlled detail. No characters, no combat, no HUD, no logos, no watermark, no copied objects or compositions from the provided reference screenshots. Leave foreground clear for two fighters.
+
+### Varian stage 1 — Tugu burung beo
+
+> Use case: stylized-concept. Asset type: additional original 2D fighting game stage background variant for Simpang Beo, Lau Dendang, Deli Serdang. Wide horizontal 16:9 side-view pixel-art arena. Essential landmark: a clearly visible statue of one dark myna/parrot-like bird perched on top of a tall simple white roadside pillar at the junction, approximately mid-background center-left, inspired by local descriptions of the Simpang Beo landmark; the bird and white pillar must be unmistakable yet not block the fighters. Road junction, modest roadside stalls, electrical wires, motorbikes far away, Indonesian neighborhood trees, warm late afternoon. Lower 30% is a clean level fighting ground for two characters. Handcrafted 16-bit-inspired pixel art, crisp square pixel clusters, restrained colors and layered depth, consistent with an original arcade fighting game. No characters, no HUD, no legible text, no real logos, no watermark. Do not depict the unrelated large Beo monuments of Tebing Tinggi or Pematangsiantar; do not copy a photo or the user's game reference compositions.
+
+Deskripsi lama tentang Simpang Beo menyebut patung burung beo di atas tiang putih di tepi simpang; itu menjadi inspirasi varian ini, bukan klaim bentuk tugu saat ini. [Catatan warga (2012)](https://novitasarisimamora.blogspot.com/2012/04/).
+
+### Stage 2 — Lau Dendang
+
+> Use case: stylized-concept. Asset type: original 2D fighting game stage background, stage 2 of 5. Lau Dendang, Deli Serdang: a village-edge canal crossing with a narrow concrete bridge, lush banana trees, modest houses, rice-field hints, humid dusk after rain, blue-green reflections. Wide horizontal 16:9 side-view arena, completely empty lower 30% fighting plane, readable three-depth-layer composition, precise richly detailed handcrafted 16-bit-inspired pixel art, crisp pixels, limited palette. Distinct from an urban road junction. No fighters, no HUD, no readable text, no logos, no watermark, no copied compositions.
+
+### Stage 3 — Tembung
+
+> Use case: stylized-concept. Asset type: original 2D fighting game stage background, stage 3 of 5. Jalan Besar Tembung urban corridor, Deli Serdang/Medan edge, Indonesia: dense shophouses, sheltered bus stop, overhead wires, distant traffic, wet asphalt and puddles in a night rainstorm, bright amber and cyan reflections. Wide horizontal 16:9 side-view fighting arena, clear unoccupied lower 30% fighting plane, three layered depth, handcrafted 16-bit-inspired pixel art with crisp pixel clusters and limited palette. No fighters, no HUD, no readable signs, no logos, no watermark, no copied compositions.
+
+### Stage 4 — Pajak Gambir
+
+> Use case: stylized-concept. Asset type: original 2D fighting game stage background, stage 4 of 5. Pajak Gambir traditional market in Tembung, Deli Serdang, Indonesia: fruit and vegetable stalls, canvas awnings, baskets, warm market lanterns, morning bustle suggested only by distant silhouettes; central fight lane stays empty. Wide horizontal 16:9 side-view arena, clear unoccupied lower 30% fighting plane, layered background, detailed handcrafted 16-bit-inspired pixel art, crisp clusters and limited palette, grounded local market atmosphere. No characters in arena, no HUD, no readable text, no logos, no watermark, no copied compositions.
+
+### Stage 5 — Kualanamu
+
+> Use case: stylized-concept. Asset type: original 2D fighting game stage background, stage 5 of 5. Fictionalized outdoor public forecourt near Kualanamu International Airport in Beringin, Deli Serdang, approached from Batang Kuis: sweeping terminal roof silhouette, palm-lined drop-off edge, distant parked airport train and aircraft tail, blue-hour sky and runway lights far away. Wide horizontal 16:9 side-view fighting arena, clear unoccupied lower 30% fighting plane, layered background, detailed handcrafted 16-bit-inspired pixel art, crisp clusters and limited palette. No fights in secured runway or terminal areas. No fighters, no HUD, no readable signs, no real logos, no watermark, no copied compositions.
+
+### Ahmad (prompt konsep awal: Raka Bara)
+
+> Use case: stylized-concept. Asset type: original playable fighter full-body character concept sprite for a 2D fighting game. Raka Bara, young adult Indonesian male motorcycle mechanic from Tembung, athletic compact silhouette, short dark hair, rust-red work jacket with rolled sleeves, dark trousers, simple boots, fingerless gloves, small flame motif as an original design detail. Fire element; warm ember orange effects kept separate around one fist. Standing combat-ready three-quarter side view facing right, whole body including feet visible, centered, generous padding, single character. Hand-crafted 16-bit inspired pixel art, crisp square pixel clusters, limited palette, strong readable silhouette, consistent 3/4 side-view game sprite proportions. Genuine transparent background. No text, no logos, no weapons, no other characters, no HUD, no watermark, no copied design from reference.
+
+### Dinda (prompt konsep awal: Nala Ombak)
+
+> Use case: stylized-concept. Asset type: original playable fighter full-body character concept sprite for a 2D fighting game. Nala Ombak, young adult Indonesian woman courier from Lau Dendang, agile lean silhouette, teal rain jacket, dark navy tapered pants, practical shoes, hair in a secure high bun, blue finger wraps. Water element; small separate water ribbon curling around her forearm. Standing combat-ready three-quarter side view facing right, whole body including feet visible, centered, generous padding, single character. Hand-crafted 16-bit inspired pixel art, crisp square pixel clusters, limited palette, strong readable silhouette, consistent 3/4 side-view game sprite proportions. Genuine transparent background. No text, no logos, no weapons, no other characters, no HUD, no watermark, no copied design from reference.
+
+### Fatih Anggi (prompt konsep awal: Bima Tanah)
+
+> Use case: stylized-concept. Asset type: original playable fighter full-body character concept sprite for a 2D fighting game. Bima Tanah, Indonesian adult male market porter from Pajak Gambir, broad sturdy silhouette, olive sleeveless outer vest over cream shirt, loose dark brown work pants, sturdy sandals or boots, cloth wrist wraps. Earth element; a few small separate ochre stone chips hovering near grounded fist. Standing combat-ready three-quarter side view facing right, whole body including feet visible, centered, generous padding, single character. Hand-crafted 16-bit inspired pixel art, crisp square pixel clusters, limited palette, strong readable silhouette, consistent 3/4 side-view game sprite proportions. Genuine transparent background. No text, no logos, no weapons, no other characters, no HUD, no watermark, no copied design from reference.
+
+### Yoga (prompt konsep awal: Sari Kilat, diganti aset baru)
+
+> Use case: stylized-concept. Asset type: original playable fighter full-body character concept sprite for a 2D fighting game. Sari Kilat, Indonesian adult woman electrical technician from Batang Kuis, quick precise silhouette, mustard-yellow cropped utility jacket over dark indigo shirt, navy work trousers, practical boots, short dark hair, electric-blue wrist band. Lightning element; subtle separated electric sparks around one hand. Standing combat-ready three-quarter side view facing right, whole body including feet visible, centered, generous padding, single character. Hand-crafted 16-bit inspired pixel art, crisp square pixel clusters, limited palette, strong readable silhouette, consistent 3/4 side-view game sprite proportions. Genuine transparent background. No text, no logos, no weapons, no other characters, no HUD, no watermark, no copied design from reference.
+
+## Catatan produksi
+
+Runtime memakai pose kunci dan transisi gerak; inbetween frame manual untuk animasi penuh dan layer parallax latar masih menjadi tahap polish. Rincian produk saat ini ada di [PRD](../docs/PRD.md).
