@@ -1,59 +1,77 @@
 # Tembung Adventure
 
-Tembung Adventure adalah game aksi 2D pixel art untuk satu pemain. Pilih satu jagoan, lalu bereskan keributan dari tugu beo di Simpang Beo sampai jalan menuju Kualanamu. Latar game terinspirasi dari Deli Serdang, dengan dialog bernuansa obrolan sehari-hari di Medan.
+**[Main di browser](https://tembungadventure.vercel.app/)** · [Cara main](#cara-main) · [Kontrol](#kontrol) · [Jalankan lokal](#jalankan-lokal)
 
-![Empat jagoan Tembung Adventure di depan tugu beo](public/game/home/simpang-beo-cover.png)
+Sore di Simpang Beo, suara peluit dari dekat tugu bikin orang putar balik. Dari situ, pilih satu dari lima jagoan dan ikuti petunjuk sampai ke Kualanamu.
+
+Tembung Adventure adalah game aksi 2D pixel art untuk satu pemain. Arenanya terinspirasi dari Deli Serdang, dengan dialog bergaya obrolan sehari-hari di Medan.
+
+[![Sampul Tembung Adventure dengan para jagoan di depan tugu burung beo](public/game/home/simpang-beo-cover.png)](https://tembungadventure.vercel.app/)
 
 ## Cara main
 
-1. Pilih jagoan dan tingkat kesulitan di peta, lalu mulai dari Simpang Beo.
-2. Hadapi tiga gelombang anak buah, baca dialog di sela pertarungan, lalu lawan bosnya.
-3. Menangkan pertarungan untuk membuka stage berikutnya. Browser menyimpan progres secara terpisah untuk tiap jagoan.
+1. Tekan **Mulai Cerita**, pilih jagoan, lalu atur tingkat kesulitan di peta. Petualangan mulai di Simpang Beo.
+2. Bereskan **tiga gelombang anak buah** di setiap stage. Preman menyerang dengan gaya kru bosnya. Bocil usil bisa mengurangi meter ultimate dan kabur saat tertangkap. Di sela gelombang, HP pulih sedikit dan warga memberi petunjuk.
+3. **Kalahkan bos** untuk membuka tempat berikutnya. Setelah bos terakhir tumbang, kamu bisa melihat ending jagoan yang dipilih. Stage yang sudah terbuka bisa dimainkan ulang.
 
-Pertarungan mengandalkan pukulan, tendangan, dan elemen tiap jagoan. Setiap jagoan dan bos punya tiga skill serta satu ultimate. Jauhi area yang ditandai saat bos menyiapkan jurus. Tunggu tangan bos turun setelah menangkis, atau tembus dengan ultimate. Lobi dan tiap stage punya musik sendiri. Saat dialog atau jeda, volume musik turun.
+Pukul, tendang, dan pakai jurus saat kartunya bertanda **Siap**. Serangan yang mengenai preman atau bos mengisi meter ultimate. Saat tanah diberi tanda, bos sedang menyiapkan jurus. Menjauh dari area itu atau bersiap menangkis. Kalau bos sedang menahan serangan dari depan, tunggu tangannya turun atau tembus dengan ultimate.
 
-Pilih **Pecundang** (mudah), **Jagoan** (normal), atau **Pentolan** (sulit). HP preman dan bos di Pentolan naik 50% dari Jagoan, dan bos lebih sering pakai jurus. Menang lawan bos di Kualanamu untuk membuka **Abang Abangan Koncet** (sangat sulit) bagi semua jagoan.
+Progres disimpan **per jagoan** di browser yang kamu pakai. Gunakan browser dan profil yang sama untuk melanjutkan petualangan.
 
-Bar jurus di bawah arena menunjukkan tombol, nama, dan waktu tunggu tiap skill. Ultimate terisi saat serangan mengenai preman atau bos. Kamu bisa menekan tombol keyboard atau langsung mengetuk kartu jurus yang bertanda **Siap**.
+## Pilih jagoan
 
-### Jagoan
+![Ahmad dengan elemen api, Yoga petir, Anggi tanah, Dinda air, dan Fatih angin](docs/media/pilihan-jagoan.jpg)
 
-| Jagoan | Elemen | Skill 1 / 2 / 3 dan ultimate |
-| --- | --- | --- |
-| Ahmad | Api | Tinju Bara / Luncur Pijar / Sembur Bara / **Lingkar Bara** |
-| Yoga | Petir | Sambar Garis / Langkah Tegangan / Sambar Langit / **Jaring Kilat** |
-| Anggi | Tanah | Retak Tanah / Teguh / Dorong Batu / **Gempa Gambir** |
-| Dinda | Air | Arus Datar / Tirai Air / Pusaran Parit / **Arus Balik** |
-| Fatih | Angin | Hembus Samping / Putar Angin / Tarik Pusaran / **Langit Berputar** |
-
-### Stage
-
-| Lokasi | Bos | Jurus khas | Kostum anak buah |
+| Jagoan | Gaya bertarung | Skill 1 · 2 · 3 | Ultimate |
 | --- | --- | --- | --- |
-| Simpang Beo | Bang Peluit | Tiupan Peluit | Rompi dan jaket oranye dengan peluit |
-| Lau Dendang | Si Rawa | Pusaran Kanal | Jas hujan hijau kebiruan dan sepatu bot |
-| Tembung | Guntur Kabel | Sengat Kabel | Baju teknisi dan kacamata pelindung |
-| Pajak Gambir | Damar Peti | Hantam Peti | Celemek pasar dan pelindung dari peti |
-| Jalan menuju Kualanamu dari Batang Kuis | Arga Gema | Gelombang Gema | Jaket ungu dan headphone |
+| **Ahmad** · Api | Maju dekat dengan tinju dan serbuan api. | Tinju Bara · Luncur Pijar · Sembur Bara | Lingkar Bara |
+| **Yoga** · Petir | Menyambar dari jauh dan berpindah cepat dengan dash. | Sambar Garis · Langkah Tegangan · Sambar Langit | Jaring Kilat |
+| **Anggi** · Tanah | Punya HP paling banyak. Bisa memulihkan sedikit HP dan mendorong musuh. | Retak Tanah · Teguh · Dorong Batu | Gempa Gambir |
+| **Dinda** · Air | Menyerang dari jarak menengah, berlindung dengan tirai air, dan menarik musuh. | Arus Datar · Tirai Air · Pusaran Parit | Arus Balik |
+| **Fatih** · Angin | Cepat mengatur jarak dengan hembusan, dorongan ke dua arah, dan pusaran. | Hembus Samping · Putar Angin · Tarik Pusaran | Langit Berputar |
 
-### Kontrol keyboard
+## Dari Simpang Beo ke Kualanamu
 
-| Aksi | Tombol |
+![Latar arena kanal Lau Dendang dan lapak pasar Pajak Gambir](docs/media/latar-arena.jpg)
+
+| Stage | Bos | Yang perlu diperhatikan |
+| --- | --- | --- |
+| [Simpang Beo](public/game/stages/simpang-beo.png) | **Bang Peluit** | Tiupan anginnya bisa mendorongmu keluar dari jarak serang. |
+| [Lau Dendang](public/game/stages/lau-dendang.png) | **Si Rawa** | Pusaran kanal bikin langkahmu melambat. |
+| [Tembung](public/game/stages/tembung.png) | **Guntur Kabel** | Sengatan bisa menguras meter ultimate. |
+| [Pajak Gambir](public/game/stages/pajak-gambir.png) | **Damar Peti** | Hantaman petinya masih bisa mengurangi sedikit HP saat ditangkis. |
+| [Kualanamu](public/game/stages/kualanamu.png) | **Arga Gema** | Gelombang suara bisa memberi serangan susulan. |
+
+Masing-masing stage punya musik dan kostum kru sendiri. Latar Kualanamu mengambil suasana jalan menuju bandara dari arah Batang Kuis.
+
+## Tingkat kesulitan
+
+| Mode | Bedanya |
 | --- | --- |
-| Jalan kiri / kanan | `A` / `D` |
-| Lompat | `W` |
-| Merunduk | `S` |
-| Pukul / tendang | `J` / `K` |
-| Tahan serangan | `L` |
-| Skill 1 / 2 / 3 | `U` / `I` / `P` |
-| Ultimate saat meter penuh | `O` |
-| Jeda | `Esc` |
+| **Pecundang** | Musuh lebih cepat tumbang, bos lebih jarang pakai jurus, dan HP pulih lebih banyak antar gelombang. |
+| **Jagoan** | Tingkat normal dan pilihan awal saat pertama main. |
+| **Pentolan** | Preman dan bos punya sekitar 50% HP lebih banyak dari Jagoan. Bos lebih sering pakai skill dan ultimate. |
+| **Abang Abangan Koncet** | Musuh paling tebal, bos paling agresif, dan pemulihan HP lebih sedikit. Terbuka untuk semua jagoan di browser itu setelah kamu menang di Kualanamu. |
 
-Gamepad dan tombol layar sentuh juga tersedia. Di HP, gunakan tombol arah berbentuk silang di kiri dan tombol bertarung di kanan. Tekan **Layar penuh** di arena untuk memperbesar tampilan. Musik mulai setelah interaksi pertama. Tekan ikon ♪ untuk mematikan atau menyalakan suara.
+## Kontrol
+
+| Aksi | Keyboard | Gamepad dengan pemetaan standar |
+| --- | --- | --- |
+| Jalan kiri / kanan | `A` / `D` | Stik kiri atau D-pad kiri / kanan |
+| Lompat / merunduk | `W` / `S` | D-pad atas / bawah |
+| Pukul / tendang | `J` / `K` | A / B (× / ○) |
+| Tahan serangan | `L` | LB (L1) |
+| Skill 1 / 2 / 3 | `U` / `I` / `P` | X / Y / RT (□ / △ / R2) |
+| Ultimate | `O` | RB (R1) |
+| Jeda | `Esc` | Tombol **Jeda** di layar |
+
+Di HP, putar layar ke **landscape** saat diminta. Kalau layar kembali tegak saat bertarung, permainan dijeda sampai layar mendatar lagi. Pakai D-pad di kiri dan tombol pukul, tendang, serta tahan di kanan. Ketuk kartu jurus langsung untuk memakainya. Gunakan **Layar penuh** jika tombolnya tersedia. Musik mulai setelah interaksi pertama dan bisa diatur lewat tombol **Suara**.
+
+![Cuplikan Fatih di arena Simpang Beo pada layar HP mendatar, dengan D-pad di kiri dan kartu jurus di bawah](docs/media/gameplay-hp.jpg)
 
 ## Jalankan lokal
 
-Proyek ini memakai Next.js, TypeScript, Phaser, dan Web Audio. Gunakan Node.js 24 dan npm untuk menjalankan game serta tes.
+Siapkan **Node.js 24** dan **npm**, lalu jalankan dari terminal.
 
 ```bash
 git clone https://github.com/AhmadSyahLubis/Tembung-Adventure.git
@@ -62,21 +80,30 @@ npm ci
 npm run dev
 ```
 
-Buka [localhost:3000](http://localhost:3000).
+Buka [localhost:3000](http://localhost:3000) dan tekan **Mulai Cerita**.
 
-## Validasi dan deploy
+### Tes dan build
 
-```bash
-npm test
-npm run typecheck
-npm run build
-```
+| Perintah | Hasil |
+| --- | --- |
+| `npm test` | Menjalankan tes mekanik permainan, animasi, dan alur cerita dengan Vitest. |
+| `npm run typecheck` | Memeriksa tipe TypeScript. |
+| `npm run build` | Menghasilkan situs statis di `out/`. |
 
-Next.js mengekspor hasil build ke folder `out/`. Untuk deploy, impor repo ini ke Vercel sebagai proyek Next.js. Game berjalan di browser dan tidak membutuhkan backend atau variabel lingkungan.
+### Deploy ke Vercel
 
-## Dokumentasi dan kredit
+Impor repo ke Vercel, gunakan **Next.js** sebagai framework preset, dan pilih root repo sebagai direktori proyek. Build Command memakai `npm run build`. Game berjalan di browser tanpa backend atau variabel lingkungan tambahan. [Panduan impor repo Vercel](https://vercel.com/docs/git) · [Panduan static export Next.js](https://nextjs.org/docs/app/guides/static-exports)
 
-- [PRD](docs/PRD.md) memuat alur cerita, mekanik pertarungan, dan rincian tiap stage.
-- [Manifest aset](assets/README.md) memuat daftar ilustrasi, sprite, dan sumber aset.
+## Struktur proyek
 
-Dibuat oleh Ahmad Syah Lubis. [Profil GitHub](https://github.com/AhmadSyahLubis)
+| Lokasi | Isi |
+| --- | --- |
+| [`app/`](app/) dan [`src/components/`](src/components/) | Halaman Next.js, pemilihan jagoan, peta, dialog, HUD, dan kontrol sentuh. |
+| [`src/game/`](src/game/) | Arena Phaser, simulasi pertarungan, data jagoan dan bos, serta musik dan SFX dari Web Audio. |
+| [`public/game/`](public/game/) | Ilustrasi stage, sprite animasi, dan efek jurus. |
+| [`docs/PRD.md`](docs/PRD.md) | Rancangan alur, aturan pertarungan, dan detail tiap stage. |
+| [`assets/README.md`](assets/README.md) | Manifest ilustrasi dan sprite. |
+
+## Kredit
+
+Dibuat oleh **Ahmad Syah Lubis**. Kredit lengkap juga tampil di akhir mode cerita. [GitHub Ahmad Syah Lubis](https://github.com/AhmadSyahLubis)

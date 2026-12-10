@@ -22,10 +22,10 @@ type Props = {
 };
 
 const directions = [
-  { key: "up", label: "Lompat", arrow: "▲" },
-  { key: "left", label: "Jalan kiri", arrow: "◀" },
-  { key: "right", label: "Jalan kanan", arrow: "▶" },
-  { key: "down", label: "Merunduk", arrow: "▼" },
+  { key: "up", label: "Lompat" },
+  { key: "left", label: "Jalan kiri" },
+  { key: "right", label: "Jalan kanan" },
+  { key: "down", label: "Merunduk" },
 ] as const;
 
 const attacks = [
@@ -43,16 +43,21 @@ export function GameCanvas(props: Props) {
 
   useEffect(() => {
     const input = hub.current!;
-    window.addEventListener("keydown", input.keyDown);
+    const keyDown = (event: KeyboardEvent) => { if (!latest.current.controlsLocked) input.keyDown(event); };
+    window.addEventListener("keydown", keyDown);
     window.addEventListener("keyup", input.keyUp);
     window.addEventListener("blur", input.releaseAll);
     return () => {
-      window.removeEventListener("keydown", input.keyDown);
+      window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", input.keyUp);
       window.removeEventListener("blur", input.releaseAll);
       input.releaseAll();
     };
   }, []);
+
+  useEffect(() => {
+    if (props.controlsLocked) hub.current?.releaseAll();
+  }, [props.controlsLocked]);
 
   useEffect(() => {
     let active = true;
@@ -105,7 +110,7 @@ export function GameCanvas(props: Props) {
       <div ref={mount} className="arena-canvas" aria-label="Arena Tembung Adventure" />
       <div className="arena-controls" inert={props.controlsLocked}>
         <div className="touch-dpad" role="group" aria-label="Tombol arah">
-          {directions.map(({ key, label, arrow }) => <button key={key} type="button" data-control={key} aria-label={label} {...touchHold(key)}>{arrow}</button>)}
+          {directions.map(({ key, label }) => <button key={key} type="button" data-control={key} aria-label={label} {...touchHold(key)}><span className="dpad-arrow" aria-hidden="true" /></button>)}
         </div>
         <div className="touch-attacks" role="group" aria-label="Tombol bertarung">
           {attacks.map(({ key, label }) => <button key={key} type="button" data-control={key} {...touchHold(key)}>{label}</button>)}

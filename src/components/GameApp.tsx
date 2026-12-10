@@ -13,6 +13,7 @@ import { getStoryScene, type StoryBeat } from "@/game/story";
 
 type Screen = "home" | "select" | "map" | "story" | "fight" | "result" | "ending" | "settings";
 const initialProgress: Record<FighterId, number> = { raka: 0, nala: 0, bima: 0, sari: 0, fatih: 0 };
+const touchPortraitQuery = "(orientation: portrait) and (pointer: coarse) and (max-width: 767px)";
 
 export function GameApp() {
   const [screen, setScreen] = useState<Screen>("home");
@@ -23,6 +24,7 @@ export function GameApp() {
   const [snapshot, setSnapshot] = useState<BrawlState | null>(null);
   const [won, setWon] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [needsLandscape, setNeedsLandscape] = useState(false);
   const [muted, setMuted] = useState(false);
   const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -36,6 +38,7 @@ export function GameApp() {
   const dialogueWave = useRef(0);
   const audio = useRef<GameAudio | null>(null);
   const screenRoot = useRef<HTMLElement | null>(null);
+  const landscapePrompt = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const saved = { ...initialProgress };
@@ -62,8 +65,25 @@ export function GameApp() {
 
   useEffect(() => {
     const playingStage = screen === "story" || screen === "fight" || screen === "result";
-    audio.current?.setScene(playingStage ? stageIndex : null, playingStage && (screen !== "fight" || paused || dialogueOpen));
-  }, [screen, stageIndex, paused, dialogueOpen]);
+    audio.current?.setScene(playingStage ? stageIndex : null, needsLandscape || (playingStage && (screen !== "fight" || paused || dialogueOpen)));
+  }, [screen, stageIndex, paused, dialogueOpen, needsLandscape]);
+
+  useEffect(() => {
+    const dialog = landscapePrompt.current;
+    if (!dialog) return;
+    const portrait = window.matchMedia(touchPortraitQuery);
+    const syncOrientation = () => {
+      setNeedsLandscape(portrait.matches);
+      if (portrait.matches && !dialog.open) dialog.showModal();
+      if (!portrait.matches && dialog.open) dialog.close();
+    };
+    syncOrientation();
+    portrait.addEventListener("change", syncOrientation);
+    return () => {
+      portrait.removeEventListener("change", syncOrientation);
+      if (dialog.open) dialog.close();
+    };
+  }, []);
 
   useEffect(() => {
     setFullscreenAvailable(document.fullscreenEnabled);
@@ -73,10 +93,10 @@ export function GameApp() {
   }, []);
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.code === "Escape" && screen === "fight" && !dialogueOpen) setPaused((value) => !value); };
+    const onKey = (event: KeyboardEvent) => { if (event.code === "Escape" && screen === "fight" && !dialogueOpen && !needsLandscape) setPaused((value) => !value); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [screen, dialogueOpen]);
+  }, [screen, dialogueOpen, needsLandscape]);
 
   const toggleSound = () => {
     const next = !muted;
@@ -152,6 +172,11 @@ export function GameApp() {
     : activeBoss?.action === "guard" ? "Menangkis" : "Tiga skill dan satu ultimate";
 
   return <main ref={screenRoot} className="app-frame">
+    <dialog ref={landscapePrompt} className="landscape-prompt" aria-labelledby="landscape-title" aria-describedby="landscape-description" onCancel={(event) => event.preventDefault()}>
+      <div className="landscape-symbol" aria-hidden="true"><span /><span /></div>
+      <h2 id="landscape-title">Putar HP ke landscape</h2>
+      <p id="landscape-description">Posisikan layar mendatar untuk main. Kalau layarnya tetap tegak, aktifkan rotasi otomatis di HP.</p>
+    </dialog>
     {screen === "home" && <section className="home-screen">
       <img className="home-cover" src="/game/home/simpang-beo-cover.png" alt="" fetchPriority="high" />
       <header className="home-nav">
@@ -194,7 +219,7 @@ export function GameApp() {
     {screen === "fight" && <section className="fight-screen">
       <img className="fight-backdrop" src={currentStage.image} alt="" />
       <div className="fight-board">
-        <GameCanvas key={fightKey} player={player} stageIndex={stageIndex} difficulty={difficulty} paused={paused} continueToken={continueToken} hero={snapshot?.hero} controlsLocked={paused || dialogueOpen} onSnapshot={onGameSnapshot} onEvent={(event, fighter) => audio.current?.play(event, fighter)} onFinish={finishFight} />
+        <GameCanvas key={fightKey} player={player} stageIndex={stageIndex} difficulty={difficulty} paused={paused || needsLandscape} continueToken={continueToken} hero={snapshot?.hero} controlsLocked={paused || dialogueOpen || needsLandscape} onSnapshot={onGameSnapshot} onEvent={(event, fighter) => audio.current?.play(event, fighter)} onFinish={finishFight} />
         <header className="fight-topline">
           <button type="button" className="back-button" onClick={() => { setPaused(false); setScreen("map"); }}>← Peta</button>
           <span className="fight-location">{currentStage.name}</span>
