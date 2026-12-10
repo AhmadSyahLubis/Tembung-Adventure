@@ -1,10 +1,10 @@
-# PRD — Gema Tembung
+# PRD — Tembung Adventure
 
 **Versi:** 2.1 · **Tanggal:** 10 Desember 2026 · **Status:** playable
 
 ## Ringkasan
 
-Gema Tembung adalah game aksi 2D pixel art untuk browser. Pemain memilih satu dari empat pahlawan, menjalani lima stage berurutan, mengatasi tiga gelombang pengacau di tiap stage, lalu melawan bos khas lokasi. Arah visual terinspirasi oleh rasa permainan pixel art pada tiga referensi pengguna; karakter, latar, cerita, musik, dan efek dibuat orisinal.
+Tembung Adventure adalah game aksi 2D pixel art untuk browser. Pemain memilih satu dari empat pahlawan, menjalani lima stage berurutan, mengatasi tiga gelombang pengacau di tiap stage, lalu melawan bos khas lokasi. Arah visual terinspirasi oleh rasa permainan pixel art pada tiga referensi pengguna; karakter, latar, cerita, musik, dan efek dibuat orisinal.
 
 Game memakai Next.js, Phaser, TypeScript, dan Web Audio. `next build` menghasilkan situs statis untuk Vercel. Progres tersimpan per karakter di browser melalui `localStorage`; tidak ada akun atau server gameplay.
 
@@ -20,7 +20,7 @@ Game memakai Next.js, Phaser, TypeScript, dan Web Audio. `next build` menghasilk
 
 **Menu → pilih pahlawan → peta → adegan pembuka → stage (gelombang 1–3, dialog di antaranya, bos) → adegan setelah bos → hasil → stage berikutnya → ending dan kredit.** Peta memungkinkan mengulang stage yang sudah terbuka. HP pulih sedikit antarwave. Setelah HP bos habis, empat pose jatuh dimainkan hingga bos rebah. Adegan setelah menang memakai pose rebah yang sama. Dialog menggunakan ragam Indonesia sehari-hari dengan sentuhan Medan yang wajar.
 
-Gelombang berisi preman dewasa dan bocil usil dengan kostum dan elemen sesuai bos daerahnya. Bocil usil mengganggu meter dan berlari keluar arena saat tertangkap. Pahlawan mengandalkan pukulan, tendangan, dan jurus elemen. Tiap bos punya tiga skill dan satu ultimate. Arena menandai wilayah yang akan terkena jurus bos selama ancang-ancang, sehingga pemain bisa menghindar atau bersiap menahan serangan.
+Gelombang berisi preman dewasa dan bocil usil dengan kostum dan elemen sesuai bos daerahnya. Preman punya 26–46 HP tergantung stage dan gelombang, lalu jatuh dalam empat pose saat HP habis. Bocil usil mengganggu meter, kaget, dan berlari keluar arena saat tertangkap. Pahlawan mengandalkan pukulan, tendangan, dan jurus elemen. Bos punya 70–118 HP, tiga skill, dan satu ultimate. Arena menandai wilayah yang akan terkena jurus bos selama ancang-ancang, sehingga pemain bisa menghindar atau bersiap menahan serangan.
 
 ## Stage dan bos
 

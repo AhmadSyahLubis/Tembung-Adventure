@@ -1,48 +1,70 @@
-import type Phaser from "phaser";
-import type { AbilityId } from "./abilities";
+import type { FighterId } from "./combat";
+import { abilityIds, type AbilityId } from "./abilities";
 
-export function drawAbilityEffect(
-  gfx: Phaser.GameObjects.Graphics,
-  move: AbilityId,
-  element: string,
-  color: number,
-  width: number,
-  facing: number,
-  centered: boolean,
-) {
-  const origin = centered ? 0 : facing * width / 2;
-  const ultimate = move === "ultimate";
-  gfx.fillStyle(color, ultimate ? 0.22 : 0.13).fillEllipse(origin, 22, width, ultimate ? 74 : 40);
-  gfx.lineStyle(ultimate ? 6 : 4, color, 0.9);
-  if (element === "Petir") {
-    const bolts = ultimate ? 5 : move === "special3" ? 3 : 1;
-    for (let n = 0; n < bolts; n++) {
-      const x = origin + (n - (bolts - 1) / 2) * (width / bolts);
-      const reach = move === "special1" ? Math.max(30, width / 2) : 26;
-      gfx.beginPath().moveTo(x - reach, -70).lineTo(x + 10, -24).lineTo(x - 8, -16).lineTo(x + reach, 35).strokePath();
-    }
-  } else if (element === "Tanah") {
-    const blocks = ultimate ? 8 : move === "special3" ? 5 : 3;
-    for (let n = 0; n < blocks; n++) {
-      const x = origin - width / 2 + (n + 0.5) * width / blocks;
-      const height = 16 + (n % 3) * 9;
-      gfx.fillStyle(color, 0.35).fillRect(x - 9, 28 - height, 18, height);
-      gfx.strokeRect(x - 9, 28 - height, 18, height);
-    }
-  } else if (element === "Api") {
-    const flames = ultimate ? 9 : move === "special3" ? 6 : 3;
-    for (let n = 0; n < flames; n++) {
-      const x = origin - width / 2 + (n + 0.5) * width / flames;
-      const height = (ultimate ? 52 : 24) + (n % 3) * 9;
-      gfx.fillStyle(color, 0.43).fillTriangle(x - 13, 30, x + 16, 30, x + 3 * facing, 30 - height);
-      gfx.lineBetween(x - 4, 25, x + 3 * facing, 30 - height);
-    }
-  } else {
-    const rings = ultimate ? 5 : move === "special3" ? 3 : 2;
-    for (let n = 0; n < rings; n++) {
-      const spread = width * (1 - n / (rings + 2));
-      gfx.strokeEllipse(origin, (n - 1) * 9, spread, element === "Gema" ? spread * 0.45 : 28 + n * 8);
-    }
-  }
-  if (ultimate) gfx.lineStyle(2, 0xffedd2, 0.75).strokeEllipse(origin, 26, width, 70);
+export const EFFECT_CELL_SIZE = 384;
+export const EFFECT_BASELINE = 344;
+
+type Cue = {
+  source: "hero" | "enemy";
+  move: AbilityId;
+  x: number;
+  radius?: number;
+  facing?: 1 | -1;
+};
+
+type Placement = { height: number; grounded?: boolean; forward?: boolean; minWidth?: number };
+
+const heroPlacement: Record<FighterId, Record<AbilityId, Placement>> = {
+  raka: {
+    special1: { height: 118, forward: true, minWidth: 118 },
+    special2: { height: 106, forward: true, grounded: true, minWidth: 164 },
+    special3: { height: 200, grounded: true, minWidth: 172 },
+    ultimate: { height: 205, grounded: true },
+  },
+  sari: {
+    special1: { height: 104, forward: true },
+    special2: { height: 138, forward: true, minWidth: 175 },
+    special3: { height: 253, grounded: true, minWidth: 104 },
+    ultimate: { height: 211, grounded: true },
+  },
+  bima: {
+    special1: { height: 120, forward: true, grounded: true },
+    special2: { height: 183, minWidth: 156 },
+    special3: { height: 134, forward: true, grounded: true, minWidth: 166 },
+    ultimate: { height: 235, grounded: true },
+  },
+  nala: {
+    special1: { height: 165, forward: true, grounded: true },
+    special2: { height: 190, minWidth: 150 },
+    special3: { height: 143, grounded: true },
+    ultimate: { height: 214, grounded: true },
+  },
+};
+
+const bossPlacement: readonly (readonly Placement[])[] = [
+  [{ height: 128 }, { height: 151 }, { height: 105 }, { height: 245, grounded: true }],
+  [{ height: 150, grounded: true }, { height: 190, grounded: true }, { height: 143, grounded: true }, { height: 240, grounded: true }],
+  [{ height: 99 }, { height: 180 }, { height: 253, grounded: true }, { height: 270, grounded: true }],
+  [{ height: 152, grounded: true }, { height: 133, grounded: true }, { height: 155, grounded: true }, { height: 233, grounded: true }],
+  [{ height: 140 }, { height: 146 }, { height: 170 }, { height: 240, grounded: true }],
+];
+
+export function abilityEffect(fighter: FighterId, stage: number, cue: Cue) {
+  const boss = cue.source === "enemy";
+  const column = abilityIds.indexOf(cue.move);
+  const placement = boss ? bossPlacement[stage][column] : heroPlacement[fighter][cue.move];
+  const range = cue.radius ?? 90;
+  const diameter = (boss || cue.move === "ultimate") ? range * 2 : range;
+  const width = Math.min(460, Math.max(placement.minWidth ?? 96, diameter));
+  const facing = cue.facing ?? 1;
+  return {
+    x: cue.x + (placement.forward ? width / 2 * facing : 0),
+    y: placement.grounded ? 458 : placement.forward ? 398 : 445,
+    width,
+    height: placement.height,
+    flipX: facing === -1,
+    releaseFrame: column,
+    fadeFrame: column + abilityIds.length,
+    duration: cue.move === "ultimate" ? 640 : 360,
+  };
 }

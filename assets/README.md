@@ -1,6 +1,6 @@
-# Paket aset konsep — Gema Tembung
+# Paket aset konsep — Tembung Adventure
 
-Gambar dalam folder ini dibuat khusus untuk Gema Tembung menggunakan **imagegen bawaan** pada 10 Desember 2026. Tiga tangkapan layar dari pengguna dipakai sebagai acuan umum untuk genre, perspektif, dan rasa pixel art; tidak ada gambar yang diedit atau dipakai ulang. Aset di bawah juga disalin ke `public/game/` untuk runtime. Nama file lama dipertahankan sebagai ID internal agar progres tersimpan tetap bisa dibaca: `raka` tampil sebagai Ahmad, `nala` sebagai Dinda, dan `bima` sebagai Fatih Anggi. Yoga memakai file `yoga-*` untuk ilustrasi terbaru, sementara ID progresnya tetap `sari`.
+Gambar dalam folder ini dibuat khusus untuk Tembung Adventure menggunakan **imagegen bawaan** pada 10 Desember 2026. Tiga tangkapan layar dari pengguna dipakai sebagai acuan umum untuk genre, perspektif, dan rasa pixel art; tidak ada gambar yang diedit atau dipakai ulang. Aset di bawah juga disalin ke `public/game/` untuk runtime. Nama file lama dipertahankan sebagai ID internal agar progres tersimpan tetap bisa dibaca: `raka` tampil sebagai Ahmad, `nala` sebagai Dinda, dan `bima` sebagai Fatih Anggi. Yoga memakai file `yoga-*` untuk ilustrasi terbaru, sementara ID progresnya tetap `sari`.
 
 ## Manifest
 
@@ -48,11 +48,19 @@ Sprite baru berada di `public/game/enemies/crews/`, dikelompokkan menurut bos. T
 
 Atlas dibuat dengan ImageGen bawaan menggunakan sprite lama sebagai acuan gaya. Urutan frame preman adalah diam, langkah kiri, langkah kanan, pukul, tendang, dan jurus. Urutan frame bocil adalah diam, langkah kiri, langkah kanan, usil, lari, dan kaget.
 
+Setiap kru juga punya `preman-fall.png`. ImageGen memakai kostum preman aslinya sebagai acuan untuk menggambar pose oleng, lutut ambruk, mendarat, dan rebah. Empat frame disusun dalam sel transparan 576 × 576. Bocil memakai pose kaget lalu bergantian memakai pose kaki saat berlari menjauh.
+
 ### Animasi jagoan dan jurus
 
 ImageGen memakai potret orisinal tiap karakter sebagai acuan wajah, kostum, dan pixel art. Untuk jalan, setiap lembar menggambarkan dua langkah penuh dengan ayunan lengan dan kaki yang berlawanan. Untuk jurus, setiap lembar memuat empat gerakan sesuai elemen karakter, dari ancang-ancang hingga pulih. Frame dikemas ke sel transparan 448 × 448 dengan garis pijakan yang sama. Efek api, petir, air, tanah, angin, dan gema digambar saat jurus dilepas.
 
 Atlas bos tumbang digambar dengan ImageGen dari potret bos masing-masing. Urutan pose dimulai dari oleng, lutut ambruk, badan menyentuh tanah, lalu rebah. Empat frame ditata dalam sel 576 × 576 dengan pijakan yang sama. Potongan frame terakhir disimpan sebagai `grounded.png` untuk dialog.
+
+### Efek jurus dan ilustrasi menu
+
+- `public/game/effects/fighters/` dan `public/game/effects/bosses/` berisi sembilan atlas ImageGen. Empat kolom mengikuti urutan skill 1, skill 2, skill 3, dan ultimate. Baris pertama adalah efek saat jurus dilepas, baris kedua adalah versi yang mulai buyar. Ukuran tiap sel 384 × 384.
+- `public/game/home/simpang-beo-cover.png` adalah ilustrasi ImageGen untuk menu. Susunan memakai tugu dan empat desain jagoan dari aset game sebagai acuan.
+- Judul menu memakai Barlow Condensed Black yang dihosting bersama game. [Lisensi font](../app/fonts/barlow-OFL.txt)
 
 ## Prompt final
 

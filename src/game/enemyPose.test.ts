@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createBrawl } from "./brawl";
 import { enemyPose } from "./enemyPose";
-import { bossFallPose } from "./bossDefeat";
+import { enemyFallPose, ENEMY_LAND_TIME } from "./enemyDefeat";
 
 describe("enemy animation pose", () => {
   it("uses opposite walking frames as travel distance passes each step", () => {
@@ -22,7 +22,12 @@ describe("enemy animation pose", () => {
     preman.attackKind = "special";
     expect(enemyPose(preman)).toEqual({ atlas: true, frame: 5 });
     bocil.fleeing = true;
-    expect(enemyPose(bocil)).toEqual({ atlas: true, frame: 4 });
+    expect(enemyPose(bocil)).toEqual({ atlas: true, frame: 5 });
+    bocil.actionTime = 0.25;
+    expect([0, 27, 54, 81].map((distance) => {
+      bocil.walkDistance = distance;
+      return enemyPose(bocil).frame;
+    })).toEqual([1, 4, 2, 4]);
   });
 
   it("shows distinct punch, kick and special poses for bosses", () => {
@@ -38,13 +43,15 @@ describe("enemy animation pose", () => {
   });
 
   it("plays four drawn defeat frames, then holds the grounded pose", () => {
-    const samples = [0, 0.14, 0.29, 0.54, 1.4];
-    expect(samples.map((time) => bossFallPose(time, 460, -1).frame)).toEqual([0, 1, 2, 3, 3]);
+    for (const kind of ["boss", "preman"] as const) {
+      const samples = [0, 0.34, 0.72, 1, 3];
+      expect(samples.map((time) => enemyFallPose(kind, time * ENEMY_LAND_TIME[kind], 460, -1).frame)).toEqual([0, 1, 2, 3, 3]);
+    }
   });
 
   it("moves the fallen boss clear of the arena edge without moving the first frame", () => {
-    expect(bossFallPose(0, 920, -1).x).toBe(920);
-    expect(bossFallPose(0.55, 920, -1).x).toBeLessThan(870);
-    expect(bossFallPose(0.55, 40, 1).x).toBeGreaterThan(90);
+    expect(enemyFallPose("boss", 0, 920, -1).x).toBe(920);
+    expect(enemyFallPose("boss", 0.55, 920, -1).x).toBeLessThan(870);
+    expect(enemyFallPose("boss", 0.55, 40, 1).x).toBeGreaterThan(90);
   });
 });

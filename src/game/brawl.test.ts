@@ -3,8 +3,61 @@ import { advanceBrawl, createBrawl, stepBrawl } from "./brawl";
 import { abilityFrame, abilityIds, bossSkills } from "./abilities";
 import { fighterOrder, fighters } from "./data";
 import { WALK_STEP_DISTANCE } from "./walkCycle";
+import { availableDifficulties } from "./difficulty";
 
 describe("story brawl", () => {
+  it("offers the fourth difficulty only once the final stage has been cleared", () => {
+    expect(availableDifficulties(4, 5)).toEqual(["easy", "normal", "hard"]);
+    expect(availableDifficulties(5, 5)).toEqual(["easy", "normal", "hard", "veryHard"]);
+  });
+
+  it("scales preman and boss HP without making bocil harder to chase away", () => {
+    const levels = availableDifficulties(5, 5);
+    const health = levels.map((difficulty) => {
+      const state = createBrawl("raka", 4, difficulty);
+      const preman = state.enemies.find((enemy) => enemy.kind === "preman")!;
+      expect(state.enemies.find((enemy) => enemy.kind === "bocil")?.hp).toBe(1);
+      state.wave = 3;
+      state.phase = "dialogue";
+      advanceBrawl(state);
+      return [preman.maxHp, state.enemies[0].maxHp];
+    });
+    expect(health[1]).toEqual([42, 118]);
+    expect(health[2][0]).toBeGreaterThanOrEqual(health[1][0] * 1.45);
+    expect(health[2][1]).toBeGreaterThanOrEqual(health[1][1] * 1.45);
+    for (let index = 1; index < health.length; index++) {
+      expect(health[index][0]).toBeGreaterThan(health[index - 1][0]);
+      expect(health[index][1]).toBeGreaterThan(health[index - 1][1]);
+    }
+  });
+
+  it("gives bosses more skill and ultimate opportunities at each higher difficulty", () => {
+    const counts = availableDifficulties(5, 5).map((difficulty) => {
+      const state = createBrawl("bima", 0, difficulty);
+      state.wave = 3;
+      state.phase = "dialogue";
+      advanceBrawl(state);
+      const boss = state.enemies[0];
+      let skills = 0;
+      let ultimates = 0;
+      for (let frame = 0; frame < 1200; frame++) {
+        state.hero.x = boss.x - 80;
+        stepBrawl(state, 1 / 30, { move: 0, guard: true });
+        for (const event of state.events) {
+          if (event.type !== "charge") continue;
+          skills++;
+          if (event.move === "ultimate") ultimates++;
+        }
+      }
+      return { skills, ultimates };
+    });
+    for (let index = 1; index < counts.length; index++) {
+      expect(counts[index].skills).toBeGreaterThan(counts[index - 1].skills);
+      expect(counts[index].ultimates).toBeGreaterThanOrEqual(counts[index - 1].ultimates);
+    }
+    expect(counts[3].ultimates).toBeGreaterThan(counts[0].ultimates);
+  });
+
   it("starts with a mixed wave and introduces the stage boss after three waves", () => {
     const state = createBrawl("raka", 0);
     expect(state.wave).toBe(1);
@@ -64,6 +117,25 @@ describe("story brawl", () => {
     stepBrawl(state, 1 / 60, { move: 0, punch: true });
     expect(child.fleeing).toBe(true);
     expect(child.downTime).toBe(0);
+    const start = child.x;
+    expect(child.facing).toBe(1);
+    stepBrawl(state, 0.05, { move: 0 });
+    expect(child.x).toBe(start);
+    stepBrawl(state, 0.25, { move: 0 });
+    expect(child.x).toBeGreaterThan(start);
+  });
+
+  it("lands a knocked out preman once and leaves the body on the floor before dialogue", () => {
+    const state = createBrawl("raka", 0);
+    state.enemies = [{ ...state.enemies[0], hp: 1, x: state.hero.x + 66 }];
+    stepBrawl(state, 1 / 60, { move: 0, punch: true });
+    expect(state.enemies[0].action).toBe("ko");
+    stepBrawl(state, 0.37, { move: 0 });
+    expect(state.events.filter((event) => event.type === "land" && event.kind === "preman")).toHaveLength(1);
+    expect(state.phase).toBe("playing");
+    stepBrawl(state, 0.55, { move: 0 });
+    expect(state.events.some((event) => event.type === "land")).toBe(false);
+    expect(state.phase).toBe("dialogue");
   });
 
   it("hero defeat remains visible before the result", () => {
@@ -218,8 +290,13 @@ describe("story brawl", () => {
       stepBrawl(state, 1 / 60, { move: 0 });
       advanceBrawl(state);
     }
-    expect(first.enemies[0].hp).toBe(55);
-    expect(last.enemies[0].hp).toBeGreaterThan(first.enemies[0].hp);
+    expect(first.enemies[0].hp).toBe(70);
+    expect(last.enemies[0].hp).toBe(118);
+  });
+
+  it("gives first-wave preman more stamina in early and late stages", () => {
+    expect(createBrawl("raka", 0).enemies[0].hp).toBe(26);
+    expect(createBrawl("raka", 4).enemies[0].hp).toBe(42);
   });
 
   it("alternates enemy walking legs and gives preman a punch, kick and special sequence", () => {

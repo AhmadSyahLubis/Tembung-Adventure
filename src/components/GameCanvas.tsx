@@ -1,29 +1,30 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
+import { abilityIds } from "@/game/abilities";
 import type { FighterId } from "@/game/combat";
-import type { BrawlEvent, BrawlState } from "@/game/brawl";
-import { InputHub, type TouchButton } from "@/game/input";
+import type { BrawlEvent, BrawlHero, BrawlState } from "@/game/brawl";
+import { fighters } from "@/game/data";
+import type { Difficulty } from "@/game/difficulty";
+import { InputHub, skillKeys, type TouchButton } from "@/game/input";
 
 type Props = {
   player: FighterId;
   stageIndex: number;
+  difficulty: Difficulty;
   paused: boolean;
   continueToken: number;
+  controlsLocked: boolean;
+  hero?: BrawlHero;
   onSnapshot: (state: BrawlState) => void;
   onEvent: (event: BrawlEvent, fighter: FighterId) => void;
   onFinish: (won: boolean) => void;
-  onPause: () => void;
 };
 
 const touchButtons: Array<{ key: TouchButton; label: string; className?: string }> = [
   { key: "left", label: "◀" }, { key: "right", label: "▶" }, { key: "up", label: "▲" },
   { key: "down", label: "▼" }, { key: "punch", label: "Pukul", className: "hit" },
-  { key: "kick", label: "Tendang", className: "hit" }, { key: "guard", label: "Guard" },
-  { key: "special1", label: "Skill 1", className: "skill" },
-  { key: "special2", label: "Skill 2", className: "skill" },
-  { key: "special3", label: "Skill 3", className: "skill" },
-  { key: "ultimate", label: "Ultimate", className: "ultimate" },
+  { key: "kick", label: "Tendang", className: "hit" }, { key: "guard", label: "Tahan" },
 ];
 
 export function GameCanvas(props: Props) {
@@ -65,6 +66,7 @@ export function GameCanvas(props: Props) {
         scene: new Arena({
           player: props.player,
           stageIndex: props.stageIndex,
+          difficulty: props.difficulty,
           getControls: () => hub.current!.read(0),
           isPaused: () => latest.current.paused,
           getContinueToken: () => latest.current.continueToken,
@@ -76,13 +78,15 @@ export function GameCanvas(props: Props) {
     }
     void boot();
     return () => { active = false; game?.destroy(true); };
-  }, [props.player, props.stageIndex]);
+  }, [props.player, props.stageIndex, props.difficulty]);
 
   const touch = (key: TouchButton, down: boolean) => hub.current?.touch(key, down);
+  const fighter = fighters[props.player];
+  const meter = props.hero?.meter ?? 0;
   return (
     <div className="arena-shell">
-      <div ref={mount} className="arena-canvas" aria-label="Arena fighting Gema Tembung" />
-      <div className="touch-controls" aria-label="Kontrol layar sentuh">
+      <div ref={mount} className="arena-canvas" aria-label="Arena Tembung Adventure" />
+      <div className="arena-controls" inert={props.controlsLocked}>
         <div className="touch-dpad">
           {touchButtons.slice(0, 4).map((button) => <button key={button.key} type="button"
             onPointerDown={() => touch(button.key, true)} onPointerUp={() => touch(button.key, false)}
@@ -93,8 +97,24 @@ export function GameCanvas(props: Props) {
             onPointerDown={() => touch(button.key, true)} onPointerUp={() => touch(button.key, false)}
             onPointerCancel={() => touch(button.key, false)} onPointerLeave={() => touch(button.key, false)}>{button.label}</button>)}
         </div>
+        <div className="skill-bar" role="group" aria-label={`Jurus ${fighter.name}`} style={{ "--skill-accent": fighter.accent } as CSSProperties}>
+          {abilityIds.map((move, index) => {
+            const ultimate = move === "ultimate";
+            const remaining = ultimate ? 0 : props.hero?.cooldowns[index] ?? 0;
+            const ready = !!props.hero && (ultimate ? meter >= 100 : remaining === 0);
+            const charge = ultimate ? meter : 100 * (1 - remaining / fighter[move].cooldown);
+            const status = ready ? "Siap" : ultimate ? `${Math.floor(meter)}%` : remaining > 0 ? `${Math.ceil(remaining)} dtk` : "Memuat";
+            return <button key={move} type="button" className="skill-card" data-ultimate={ultimate} data-ready={ready} aria-disabled={!ready} aria-keyshortcuts={skillKeys[move]}
+              onClick={() => { if (ready) { touch(move, true); touch(move, false); } }}>
+              <span className="skill-card-meta"><kbd>{skillKeys[move]}</kbd>{ultimate ? "Ultimate" : `Skill ${index + 1}`}</span>
+              <strong className="skill-name">{fighter[move].name}</strong>
+              <span className="skill-status">{status}</span>
+              <span className="skill-track" aria-hidden="true"><span style={{ width: `${charge}%` }} /></span>
+            </button>;
+          })}
+          <span className="skill-announcement" role="status">{meter >= 100 ? `Ultimate ${fighter.ultimate.name} siap` : ""}</span>
+        </div>
       </div>
-      <button className="arena-pause" type="button" onClick={props.onPause} aria-label="Jeda permainan">Ⅱ</button>
     </div>
   );
 }

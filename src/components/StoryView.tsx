@@ -8,7 +8,7 @@ export function StoryView({ scene, lineIndex, onNext, onSkip, overlay = false }:
   const other = scene.lines.find((item) => item.role === "boss") ?? scene.lines.find((item) => item.role === "other" && item.portrait);
   return <section className={`story-view ${overlay ? "story-overlay" : "story-full"}`} style={{ backgroundImage: `linear-gradient(180deg, #11151beb 0%, #11151b45 45%, #11151bf0 100%), url('${scene.stageImage}')` }} aria-label={`Adegan cerita ${scene.title}`}>
     <div className="story-top"><span>{scene.kicker}</span><button type="button" onClick={onSkip}>Lewati adegan ↗</button></div>
-    <div className="story-scene-title"><span>GEMA TEMBUNG / CERITA</span><h2>{scene.title}</h2></div>
+    <div className="story-scene-title"><span>TEMBUNG ADVENTURE / CERITA</span><h2>{scene.title}</h2></div>
     <div className="story-figures" aria-hidden="true">
       {other?.portrait && <img src={other.portrait} alt="" className={`story-figure story-other ${other.defeated ? "story-boss-fallen" : ""} ${line.speaker === other.speaker ? "active" : ""}`} />}
       {hero?.portrait && <img src={hero.portrait} alt="" className={`story-figure story-hero ${line.role === "hero" ? "active" : ""}`} />}

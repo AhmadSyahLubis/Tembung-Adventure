@@ -154,7 +154,8 @@ export class GameAudio {
       if (event.kind === "boss") {
         this.noise(0.15, 0.043, 520);
         this.tone(91, 0.2, 0.065, "triangle", 37);
-      } else this.noise(0.08, 0.025, 700);
+      } else if (event.kind === "preman") this.noise(0.1, 0.026, 580);
+      else this.noise(0.08, 0.025, 700);
     }
     if (event.type === "step") this.noise(0.035, 0.008, 420);
     if (event.type === "guard") { this.tone(520, 0.12, 0.035, "triangle", 270); this.noise(0.07, 0.012, 2400); }

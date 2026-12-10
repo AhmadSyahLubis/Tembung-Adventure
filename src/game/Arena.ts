@@ -2,16 +2,17 @@ import * as Phaser from "phaser";
 import type { Controls, FighterId } from "./combat";
 import { advanceBrawl, createBrawl, stepBrawl, type BrawlEnemy, type BrawlEvent, type BrawlState } from "./brawl";
 import { bosses, fighters, stages } from "./data";
-import { enemyPose } from "./enemyPose";
+import type { Difficulty } from "./difficulty";
+import { BOCIL_STARTLE_TIME, enemyPose } from "./enemyPose";
 import { fighterAssetId, poseAsset } from "./FighterView";
 import { poseForMotion } from "./spritePose";
 import { WALK_BASELINE, WALK_FRAME_SIZE, walkFrame } from "./walkCycle";
 import { ABILITY_ART_HEIGHT, abilityFrame, bossSkills, isAbility } from "./abilities";
-import { drawAbilityEffect } from "./abilityEffects";
-import { BOSS_FALL_ART_HEIGHT, BOSS_FALL_BASELINE, BOSS_FALL_CELL_SIZE, bossDefeatArt, bossFallPose } from "./bossDefeat";
+import { EFFECT_BASELINE, EFFECT_CELL_SIZE, abilityEffect } from "./abilityEffects";
+import { ENEMY_FALL_ART_HEIGHT, ENEMY_FALL_BASELINE, ENEMY_FALL_CELL_SIZE, bossDefeatArt, enemyFallPose } from "./enemyDefeat";
 
 export type ArenaOptions = {
-  player: FighterId; stageIndex: number; getControls: () => Controls; isPaused: () => boolean; getContinueToken: () => number;
+  player: FighterId; stageIndex: number; difficulty: Difficulty; getControls: () => Controls; isPaused: () => boolean; getContinueToken: () => number;
   onSnapshot: (state: BrawlState) => void; onEvent: (event: BrawlEvent, fighter: FighterId) => void; onFinish: (won: boolean) => void;
 };
 type EnemyView = { image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; bar: Phaser.GameObjects.Graphics };
@@ -33,20 +34,25 @@ export class Arena extends Phaser.Scene {
   private finished = false;
   private seenContinueToken: number;
 
-  constructor(options: ArenaOptions) { super({ key: "arena" }); this.options = options; this.brawl = createBrawl(options.player, options.stageIndex); this.seenContinueToken = options.getContinueToken(); }
+  constructor(options: ArenaOptions) { super({ key: "arena" }); this.options = options; this.brawl = createBrawl(options.player, options.stageIndex, options.difficulty); this.seenContinueToken = options.getContinueToken(); }
 
   preload() {
     const stage = stages[this.options.stageIndex];
     this.load.image("stage", stage.image);
     this.load.image("boss", bosses[this.options.stageIndex].image);
-    this.load.spritesheet("boss-fall", bossDefeatArt(stage.enemyCrew).atlas, { frameWidth: BOSS_FALL_CELL_SIZE, frameHeight: BOSS_FALL_CELL_SIZE });
+    const fallCell = { frameWidth: ENEMY_FALL_CELL_SIZE, frameHeight: ENEMY_FALL_CELL_SIZE };
+    this.load.spritesheet("boss-fall", bossDefeatArt(stage.enemyCrew).atlas, fallCell);
+    this.load.spritesheet("preman-fall", `/game/enemies/crews/${stage.enemyCrew}/preman-fall.png`, fallCell);
     const skillCell = { frameWidth: WALK_FRAME_SIZE, frameHeight: WALK_FRAME_SIZE };
     this.load.spritesheet("boss-skills", `/game/enemies/skills/${stage.enemyCrew}.png`, skillCell);
+    const effectCell = { frameWidth: EFFECT_CELL_SIZE, frameHeight: EFFECT_CELL_SIZE };
+    this.load.spritesheet("boss-effects", `/game/effects/bosses/${stage.enemyCrew}.png`, effectCell);
     for (const kind of ["preman", "bocil"] as const) {
       this.load.spritesheet(`${kind}-moves`, `/game/enemies/crews/${stage.enemyCrew}/${kind}.png`, { frameWidth: 512, frameHeight: 512 });
     }
     this.load.spritesheet("boss-moves", bosses[this.options.stageIndex].image.replace(".png", "-moves.png"), { frameWidth: 627, frameHeight: 627 });
     const id = this.options.player;
+    this.load.spritesheet("hero-effects", `/game/effects/fighters/${fighterAssetId(id)}.png`, effectCell);
     this.load.image(`${id}-idle`, fighters[id].portrait);
     this.load.spritesheet(`${id}-skills`, `/game/fighters/skills/${fighterAssetId(id)}.png`, skillCell);
     this.load.spritesheet(`${id}-walk`, `/game/fighters/walk/${fighterAssetId(id)}.png`, { frameWidth: WALK_FRAME_SIZE, frameHeight: WALK_FRAME_SIZE });
@@ -91,18 +97,36 @@ export class Arena extends Phaser.Scene {
     }
     if (!["attack", "hit", "guard", "ko", "shield", "dash"].includes(event.type)) return;
     const ability = isAbility(event.move) ? event.move : null;
+    if (event.type === "attack" && ability) {
+      const key = event.source === "hero" ? "hero-effects" : "boss-effects";
+      if (this.textures.exists(key)) {
+        const visual = abilityEffect(this.options.player, this.options.stageIndex, { ...event, move: ability });
+        const sprite = this.add.image(visual.x, visual.y, key, visual.releaseFrame)
+          .setOrigin(0.5, EFFECT_BASELINE / EFFECT_CELL_SIZE)
+          .setDisplaySize(visual.width, visual.height)
+          .setFlipX(visual.flipX)
+          .setDepth(11);
+        this.tweens.add({
+          targets: sprite,
+          alpha: { from: 1, to: 0 },
+          duration: visual.duration,
+          ease: "Quad.In",
+          onUpdate: (tween) => {
+            if (tween.progress >= 0.43 && Number(sprite.frame.name) !== visual.fadeFrame) {
+              sprite.setFrame(visual.fadeFrame, false, false);
+            }
+          },
+          onComplete: () => sprite.destroy(),
+        });
+        return;
+      }
+    }
     const color = event.source === "hero" ? fighters[this.options.player].accentRgb : event.kind === "boss" || event.attackKind === "special" ? bosses[this.options.stageIndex].color : 0xf3d6a1;
     const effect = this.add.graphics().setPosition(event.x, event.type === "shield" ? 390 : 365).setDepth(12);
     if (event.type === "shield") effect.lineStyle(5, color, 0.8).strokeEllipse(0, 0, 100, 125);
     else if (["hit", "ko", "guard"].includes(event.type)) {
       effect.lineStyle(5, color, 0.9).strokeCircle(0, 0, event.type === "ko" ? 37 : 23);
       for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; effect.lineBetween(Math.cos(a) * 8, Math.sin(a) * 8, Math.cos(a) * 42, Math.sin(a) * 42); }
-    } else if (event.type === "attack" && ability) {
-      const isBoss = event.kind === "boss";
-      const fighter = fighters[this.options.player];
-      const element = isBoss ? bosses[this.options.stageIndex].element : fighter.element;
-      const width = Math.max(80, Math.min(430, (event.radius ?? 100) * (isBoss || ability === "ultimate" ? 2 : 1)));
-      drawAbilityEffect(effect, ability, element, color, width, event.facing ?? 1, isBoss || ability === "ultimate" || ability === "special3");
     } else if (event.source === "enemy" && event.attackKind === "special") {
       const stage = this.options.stageIndex;
       effect.lineStyle(5, color, 0.85);
@@ -161,16 +185,18 @@ export class Arena extends Phaser.Scene {
       this.enemyViews.set(enemy.id, view);
     }
     const { image, shadow, bar } = view;
-    if (enemy.kind === "boss" && enemy.hp <= 0) {
-      const fall = bossFallPose(enemy.downTime, enemy.x, enemy.facing);
-      image.setTexture("boss-fall", fall.frame)
-        .setOrigin(0.5, BOSS_FALL_BASELINE / BOSS_FALL_CELL_SIZE)
+    const height = enemy.kind === "boss" ? 187 : enemy.kind === "bocil" ? 103 : 151;
+    if (enemy.kind !== "bocil" && enemy.hp <= 0) {
+      const fall = enemyFallPose(enemy.kind, enemy.downTime, enemy.x, enemy.facing);
+      const alpha = enemy.kind === "boss" ? 1 : Math.max(0.42, 1 - Math.max(0, enemy.downTime - 0.7) * 0.8);
+      image.setTexture(`${enemy.kind}-fall`, fall.frame)
+        .setOrigin(0.5, ENEMY_FALL_BASELINE / ENEMY_FALL_CELL_SIZE)
         .setPosition(fall.x, 458)
-        .setScale(187 / BOSS_FALL_ART_HEIGHT)
+        .setScale(height / ENEMY_FALL_ART_HEIGHT)
         .setFlipX(enemy.facing === -1)
         .setRotation(0)
-        .setAlpha(1);
-      shadow.setPosition(fall.x, 463).setScale(fall.shadowWidth, 0.8).setAlpha(0.5);
+        .setAlpha(alpha);
+      shadow.setPosition(fall.x, 463).setScale(fall.shadowWidth, 0.8).setAlpha(0.5 * alpha);
       bar.clear();
       return;
     }
@@ -179,19 +205,14 @@ export class Arena extends Phaser.Scene {
     else if (pose.atlas) image.setTexture(`${enemy.kind}-moves`, pose.frame);
     else image.setTexture(enemy.kind);
     image.setOrigin(0.5, enemy.cast ? WALK_BASELINE / WALK_FRAME_SIZE : pose.atlas ? 0.94 : 1);
-    const t = enemy.downTime;
-    const down = enemy.hp <= 0 && !enemy.fleeing;
-    const topple = down ? ease(t / 0.65) : 0;
-    const height = enemy.kind === "boss" ? 187 : enemy.kind === "bocil" ? 103 : 151;
-    const fleeHop = enemy.fleeing ? Math.abs(Math.sin(time * 0.026)) * 22 : 0;
-    const recoil = down && t < 0.65 ? Math.sin(Math.min(1, t / 0.65) * Math.PI) * 18 : 0;
-    const breath = enemy.kind === "boss" && !down && enemy.action === "idle" ? Math.sin(time * 0.0032) * 0.012 : 0;
+    const breath = enemy.kind === "boss" && enemy.action === "idle" ? Math.sin(time * 0.0032) * 0.012 : 0;
     const scale = height / (enemy.cast ? ABILITY_ART_HEIGHT : image.height) * (pose.atlas ? 1.13 : 1);
     const thrust = enemy.action === "attack" && !enemy.cast ? Math.sin((1 - enemy.actionTime / 0.42) * Math.PI) * (enemy.attackKind === "kick" ? 12 : 8) : 0;
-    image.setScale(scale * (1 - breath / 2), scale * (1 + breath)).setFlipX(enemy.facing === -1).setPosition(enemy.x + enemy.facing * thrust, 458 - fleeHop - recoil + topple * 16);
-    image.setRotation(down ? -enemy.facing * 1.35 * topple : enemy.action === "hurt" ? -enemy.facing * 0.13 : enemy.action === "attack" ? enemy.facing * 0.045 : 0);
-    image.setAlpha(enemy.fleeing ? Math.max(0, 1 - enemy.actionTime / 0.8) : down ? Math.max(0.42, 1 - Math.max(0, t - 0.65) * 0.8) : enemy.hitFlash > 0 ? 0.65 : 1);
-    shadow.setPosition(enemy.x, 465).setScale(down ? 1 + topple * 0.5 : 1).setAlpha(enemy.fleeing ? 0.2 : 0.5);
+    image.setScale(scale * (1 - breath / 2), scale * (1 + breath)).setFlipX(enemy.facing === -1).setPosition(enemy.x + enemy.facing * thrust, 458);
+    image.setRotation(enemy.action === "hurt" ? -enemy.facing * 0.13 : enemy.action === "attack" ? enemy.facing * 0.045 : 0);
+    const escapeAlpha = Math.max(0, 1 - Math.max(0, enemy.actionTime - BOCIL_STARTLE_TIME) / (0.8 - BOCIL_STARTLE_TIME));
+    image.setAlpha(enemy.fleeing ? escapeAlpha : enemy.hitFlash > 0 ? 0.65 : 1);
+    shadow.setPosition(enemy.x, 465).setScale(1).setAlpha(enemy.fleeing ? 0.35 * escapeAlpha : 0.5);
     bar.clear();
     if (enemy.hp > 0 && !enemy.fleeing) {
       const width = enemy.kind === "boss" ? 112 : 68;

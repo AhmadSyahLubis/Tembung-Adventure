@@ -1,6 +1,6 @@
 import type { FighterId } from "./combat";
 import { bosses, fighters, stages } from "./data";
-import { bossDefeatArt } from "./bossDefeat";
+import { bossDefeatArt } from "./enemyDefeat";
 
 export type StoryBeat = "arrival" | "after-wave-1" | "after-wave-2" | "boss-entrance" | "boss-defeat";
 export type StoryLine = { speaker: string; text: string; portrait?: string; defeated?: boolean; role: "hero" | "boss" | "other" };

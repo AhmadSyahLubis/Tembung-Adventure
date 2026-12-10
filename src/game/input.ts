@@ -5,6 +5,13 @@ const p1: Record<Button, string> = {
   left: "KeyA", right: "KeyD", up: "KeyW", down: "KeyS", guard: "KeyL",
   punch: "KeyJ", kick: "KeyK", special1: "KeyU", special2: "KeyI", special3: "KeyP", ultimate: "KeyO",
 };
+
+export const skillKeys = {
+  special1: p1.special1.slice(3),
+  special2: p1.special2.slice(3),
+  special3: p1.special3.slice(3),
+  ultimate: p1.ultimate.slice(3),
+};
 const p2: Record<Button, string> = {
   left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", guard: "Numpad3",
   punch: "Numpad1", kick: "Numpad2", special1: "Numpad4", special2: "Numpad5", special3: "Numpad7", ultimate: "Numpad6",

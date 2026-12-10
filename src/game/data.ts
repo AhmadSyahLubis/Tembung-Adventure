@@ -84,7 +84,7 @@ export const endings: Record<FighterId, string> = {
 
 export const gameCredits = {
   name: "Ahmad Syah Lubis",
-  role: "Pembuat Gema Tembung · Software Engineer",
+  role: "Pembuat Tembung Adventure · Software Engineer",
   links: [
     { label: "LinkedIn", href: "https://linkedin.com/in/ahmadsyahlubis", detail: "ahmadsyahlubis" },
     { label: "GitHub", href: "https://github.com/ahmadsyahlubis", detail: "ahmadsyahlubis" },

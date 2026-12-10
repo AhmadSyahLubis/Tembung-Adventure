@@ -1,16 +1,20 @@
-# Gema Tembung
+# Tembung Adventure
 
-Gema Tembung adalah game aksi 2D pixel art untuk satu pemain. Pilih satu jagoan, lalu bereskan keributan dari tugu beo di Simpang Beo sampai jalan menuju Kualanamu. Latar game terinspirasi dari Deli Serdang, dengan dialog bernuansa obrolan sehari-hari di Medan.
+Tembung Adventure adalah game aksi 2D pixel art untuk satu pemain. Pilih satu jagoan, lalu bereskan keributan dari tugu beo di Simpang Beo sampai jalan menuju Kualanamu. Latar game terinspirasi dari Deli Serdang, dengan dialog bernuansa obrolan sehari-hari di Medan.
 
-![Ilustrasi Simpang Beo dengan tugu burung beo saat sore](public/game/stages/simpang-beo.png)
+![Empat jagoan Tembung Adventure di depan tugu beo](public/game/home/simpang-beo-cover.png)
 
 ## Cara main
 
-1. Pilih jagoan dan mulai dari Simpang Beo.
+1. Pilih jagoan dan tingkat kesulitan di peta, lalu mulai dari Simpang Beo.
 2. Hadapi tiga gelombang anak buah, baca dialog di sela pertarungan, lalu lawan bosnya.
 3. Menangkan pertarungan untuk membuka stage berikutnya. Browser menyimpan progres secara terpisah untuk tiap jagoan.
 
 Pertarungan mengandalkan pukulan, tendangan, dan elemen tiap jagoan. Setiap jagoan dan bos punya tiga skill serta satu ultimate. Jauhi area yang ditandai saat bos menyiapkan jurus. Lobi dan tiap stage punya musik sendiri. Saat dialog atau jeda, volume musik turun.
+
+Pilih **Pecundang** (mudah), **Jagoan** (normal), atau **Pentolan** (sulit). HP preman dan bos di Pentolan naik 50% dari Jagoan, dan bos lebih sering pakai jurus. Menang lawan bos di Kualanamu untuk membuka **Abang Abangan Koncet** (sangat sulit) bagi semua jagoan.
+
+Bar jurus di bawah arena menunjukkan tombol, nama, dan waktu tunggu tiap skill. Ultimate terisi saat serangan mengenai preman atau bos. Kamu bisa menekan tombol keyboard atau langsung mengetuk kartu jurus yang bertanda **Siap**.
 
 ### Jagoan
 
@@ -43,7 +47,7 @@ Pertarungan mengandalkan pukulan, tendangan, dan elemen tiap jagoan. Setiap jago
 | Ultimate saat meter penuh | `O` |
 | Jeda | `Esc` |
 
-Gamepad dan tombol layar sentuh juga tersedia. Musik mulai setelah interaksi pertama. Tekan ikon ♪ untuk mematikan atau menyalakan suara.
+Gamepad dan tombol layar sentuh juga tersedia. Tekan **Layar penuh** di arena untuk memperbesar tampilan. Seluruh arena tetap terlihat. Musik mulai setelah interaksi pertama. Tekan ikon ♪ untuk mematikan atau menyalakan suara.
 
 ## Jalankan lokal
 
