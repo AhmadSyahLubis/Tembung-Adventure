@@ -7,5 +7,10 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="id"><body>{children}</body></html>;
+  return (
+    <html lang="id">
+      {/* ColorZilla can add an attribute to body before React hydrates. */}
+      <body suppressHydrationWarning>{children}</body>
+    </html>
+  );
 }
