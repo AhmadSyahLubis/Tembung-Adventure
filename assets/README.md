@@ -31,6 +31,20 @@ Gambar dalam folder ini dibuat khusus untuk Gema Tembung menggunakan **imagegen 
 
 Pose hero, musuh, dan senjata tambahan dibuat dengan mengedit aset konsep orisinal masing-masing melalui imagegen agar identitas visual tetap konsisten. PNG hero/bos memakai transparansi; dua SVG senjata dibuat langsung sebagai vektor. Musik dan efek suara dibuat prosedural melalui Web Audio dan tidak memakai file pihak ketiga.
 
+### Kostum kroco per stage
+
+Sprite baru berada di `public/game/enemies/crews/`, dikelompokkan menurut bos. Tiap folder berisi atlas `preman.png`, atlas `bocil.png`, dan `portrait.png` yang memakai pose diam bocil untuk adegan cerita. Tiap atlas transparan berukuran 1536 × 1024 dengan enam frame 512 × 512.
+
+| Kru | Arahan kostum untuk ImageGen |
+| --- | --- |
+| `peluit` | Rompi oranye reflektif dan peluit untuk preman. Jaket dan topi oranye serta peluit mainan untuk bocil. |
+| `rawa` | Jas hujan hijau, celemek karet, dan sepatu bot untuk preman. Ponco, topi ember, dan perahu kertas untuk bocil. |
+| `kabel` | Baju kerja dengan aksen kuning, sarung tangan, dan gulungan kabel untuk preman. Jaket kuning, kacamata, dan remote mainan untuk bocil. |
+| `peti` | Kemeja kotak-kotak, celemek pasar, dan pelindung lengan dari kayu untuk preman. Kaos garis, celemek, dan mainan kayu untuk bocil. |
+| `gema` | Jaket hitam berpanel ungu dan headphone untuk preman. Hoodie ungu, headphone, dan speaker kecil untuk bocil. |
+
+Atlas dibuat dengan ImageGen bawaan menggunakan sprite lama sebagai acuan gaya. Urutan frame preman adalah diam, langkah kiri, langkah kanan, pukul, tendang, dan jurus. Urutan frame bocil adalah diam, langkah kiri, langkah kanan, usil, lari, dan kaget.
+
 ## Prompt final
 
 Semua permintaan menggunakan built-in `image_gen__imagegen`; `transparent_background` bernilai `false` untuk stage dan `true` untuk karakter. Teks berikut adalah prompt yang dipakai agar arah visual dapat direproduksi.

@@ -34,9 +34,26 @@ export function GameApp() {
     const saved: Record<FighterId, number> = { raka: 0, nala: 0, bima: 0, sari: 0 };
     for (const id of fighterOrder) saved[id] = Math.max(0, Math.min(4, Number(localStorage.getItem(`gema-progress-${id}`)) || 0));
     setProgress(saved);
-    setMuted(localStorage.getItem("gema-muted") === "1");
-    return () => audio.current?.stop();
+    const audioMuted = localStorage.getItem("gema-muted") === "1";
+    setMuted(audioMuted);
+    const gameAudio = new GameAudio();
+    audio.current = gameAudio;
+    gameAudio.setMuted(audioMuted);
+    const startAudio = () => gameAudio.start();
+    window.addEventListener("pointerup", startAudio);
+    window.addEventListener("keydown", startAudio);
+    return () => {
+      window.removeEventListener("pointerup", startAudio);
+      window.removeEventListener("keydown", startAudio);
+      gameAudio.stop();
+      audio.current = null;
+    };
   }, []);
+
+  useEffect(() => {
+    const playingStage = screen === "story" || screen === "fight" || screen === "result";
+    audio.current?.setScene(playingStage ? stageIndex : null, playingStage && (screen !== "fight" || paused || dialogueOpen));
+  }, [screen, stageIndex, paused, dialogueOpen]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.code === "Escape" && screen === "fight" && !dialogueOpen) setPaused((value) => !value); };
@@ -44,21 +61,18 @@ export function GameApp() {
     return () => window.removeEventListener("keydown", onKey);
   }, [screen, dialogueOpen]);
 
-  const ensureAudio = () => { audio.current ??= new GameAudio(); audio.current.setMuted(muted); audio.current.start(); };
   const toggleSound = () => {
     const next = !muted;
     setMuted(next);
     localStorage.setItem("gema-muted", next ? "1" : "0");
     audio.current?.setMuted(next);
-    if (!next) ensureAudio();
+    if (!next) audio.current?.start();
   };
   const beginFight = (index: number) => {
-    ensureAudio(); audio.current?.setStage(index);
     dialogueWave.current = 0;
     setStageIndex(index); setSnapshot(null); setWon(false); setPaused(false); setDialogueOpen(false); setContinueToken(0); setFightKey((key) => key + 1); setScreen("fight");
   };
   const beginStage = (index: number) => {
-    ensureAudio(); audio.current?.setStage(index);
     setStageIndex(index); setStoryBeat("arrival"); setStoryLine(0); setScreen("story");
   };
   const finishFight = (victory: boolean, weapon: WeaponKind | null) => {
@@ -107,7 +121,7 @@ export function GameApp() {
       <header className="topbar"><span className="brand-mark">GT<span className="brand-spark">✦</span></span><span>AKSI CERITA · TEMBUNG</span><button type="button" className="icon-button" onClick={() => setScreen("settings")} aria-label="Pengaturan">⚙</button></header>
       <div className="home-copy"><p className="eyebrow">Lima tempat. Empat jagoan. Satu keributan besar.</p><h1>GEMA<br /><em>TEMBUNG</em></h1>
         <p className="home-lead">Pilih jagoanmu. Bereskan preman dan bocil usil di tiap tempat, lalu hadapi bosnya sampai ke arah Kualanamu.</p>
-        <div className="home-actions"><button type="button" className="primary-button" onClick={() => { ensureAudio(); setScreen("select"); }}>Mulai Cerita <span>→</span></button></div>
+        <div className="home-actions"><button type="button" className="primary-button" onClick={() => setScreen("select")}>Mulai Cerita <span>→</span></button></div>
         <p className="home-hint">Keyboard · Gamepad · Sentuh lanskap</p>
       </div>
       <div className="home-fighters" aria-hidden="true"><img src={fighters.bima.portrait} alt="" className="home-fighter bima" /><img src={fighters.nala.portrait} alt="" className="home-fighter nala" /><img src={fighters.raka.portrait} alt="" className="home-fighter raka" /><img src={fighters.sari.portrait} alt="" className="home-fighter sari" /></div>

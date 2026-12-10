@@ -10,7 +10,7 @@ Gema Tembung adalah game aksi 2D pixel art untuk satu pemain. Pilih satu jagoan,
 2. Hadapi tiga gelombang anak buah, baca dialog di sela pertarungan, lalu lawan bosnya.
 3. Menangkan pertarungan untuk membuka stage berikutnya. Browser menyimpan progres secara terpisah untuk tiap jagoan.
 
-Dekati golok atau pentungan yang jatuh untuk mengambilnya. Senjata memperkuat pukulan selama enam kali pakai dan tetap terlihat di genggaman saat menendang. Musik berganti sesuai stage, dan pukulan, tendangan, serta jurus punya efek suara masing-masing.
+Dekati golok atau pentungan yang jatuh untuk mengambilnya. Senjata memperkuat pukulan selama enam kali pakai dan tetap terlihat di genggaman saat menendang. Lobi dan tiap stage punya musik sendiri. Saat dialog atau jeda, volume musik turun. Pukulan, tendangan, serta jurus punya efek suara masing-masing.
 
 ### Jagoan
 
@@ -23,13 +23,13 @@ Dekati golok atau pentungan yang jatuh untuk mengambilnya. Senjata memperkuat pu
 
 ### Stage
 
-| Lokasi | Bos | Jurus khas |
-| --- | --- | --- |
-| Simpang Beo | Bang Peluit | Tiupan Peluit |
-| Lau Dendang | Si Rawa | Pusaran Kanal |
-| Tembung | Guntur Kabel | Sengat Kabel |
-| Pajak Gambir | Damar Peti | Hantam Peti |
-| Jalan menuju Kualanamu dari Batang Kuis | Arga Gema | Gelombang Gema |
+| Lokasi | Bos | Jurus khas | Kostum anak buah |
+| --- | --- | --- | --- |
+| Simpang Beo | Bang Peluit | Tiupan Peluit | Rompi dan jaket oranye dengan peluit |
+| Lau Dendang | Si Rawa | Pusaran Kanal | Jas hujan hijau kebiruan dan sepatu bot |
+| Tembung | Guntur Kabel | Sengat Kabel | Baju teknisi dan kacamata pelindung |
+| Pajak Gambir | Damar Peti | Hantam Peti | Celemek pasar dan pelindung dari peti |
+| Jalan menuju Kualanamu dari Batang Kuis | Arga Gema | Gelombang Gema | Jaket ungu dan headphone |
 
 ### Kontrol keyboard
 

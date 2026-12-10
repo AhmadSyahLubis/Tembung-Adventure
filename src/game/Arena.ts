@@ -33,13 +33,13 @@ export class Arena extends Phaser.Scene {
   constructor(options: ArenaOptions) { super({ key: "arena" }); this.options = options; this.brawl = createBrawl(options.player, options.stageIndex, options.weapon); this.seenContinueToken = options.getContinueToken(); }
 
   preload() {
-    this.load.image("stage", stages[this.options.stageIndex].image);
-    this.load.image("preman", "/game/enemies/preman.png");
-    this.load.image("bocil", "/game/enemies/bocil-usil.png");
+    const stage = stages[this.options.stageIndex];
+    this.load.image("stage", stage.image);
     this.load.image("boss", bosses[this.options.stageIndex].image);
     this.load.image("boss-attack", bosses[this.options.stageIndex].image.replace(".png", "-attack.png"));
-    this.load.spritesheet("preman-moves", "/game/enemies/preman-moves.png", { frameWidth: 627, frameHeight: 627 });
-    this.load.spritesheet("bocil-moves", "/game/enemies/bocil-usil-moves.png", { frameWidth: 627, frameHeight: 627 });
+    for (const kind of ["preman", "bocil"] as const) {
+      this.load.spritesheet(`${kind}-moves`, `/game/enemies/crews/${stage.enemyCrew}/${kind}.png`, { frameWidth: 512, frameHeight: 512 });
+    }
     this.load.spritesheet("boss-moves", bosses[this.options.stageIndex].image.replace(".png", "-moves.png"), { frameWidth: 627, frameHeight: 627 });
     for (const weapon of ["golok", "pentungan"] as const) this.load.svg(`weapon-${weapon}`, `/game/weapons/${weapon}.svg`, { width: 64, height: 64 });
     const id = this.options.player;
@@ -157,7 +157,10 @@ export class Arena extends Phaser.Scene {
   private drawEnemy(enemy: BrawlEnemy, time: number) {
     let view = this.enemyViews.get(enemy.id);
     if (!view) {
-      view = { shadow: this.add.ellipse(enemy.x, 465, enemy.kind === "boss" ? 125 : 86, 14, 0x05070b, 0.5).setDepth(2), image: this.add.image(enemy.x, 458, enemy.kind).setOrigin(0.5, 1).setDepth(4), attackImage: enemy.kind === "boss" ? this.add.image(enemy.x, 458, "boss-attack").setOrigin(0.5, 1).setDepth(5).setAlpha(0) : undefined, bar: this.add.graphics().setDepth(8) };
+      const image = enemy.kind === "boss"
+        ? this.add.image(enemy.x, 458, "boss")
+        : this.add.image(enemy.x, 458, `${enemy.kind}-moves`, 0);
+      view = { shadow: this.add.ellipse(enemy.x, 465, enemy.kind === "boss" ? 125 : 86, 14, 0x05070b, 0.5).setDepth(2), image: image.setDepth(4), attackImage: enemy.kind === "boss" ? this.add.image(enemy.x, 458, "boss-attack").setOrigin(0.5, 1).setDepth(5).setAlpha(0) : undefined, bar: this.add.graphics().setDepth(8) };
       this.enemyViews.set(enemy.id, view);
     }
     const { image, shadow, bar } = view;
@@ -165,7 +168,6 @@ export class Arena extends Phaser.Scene {
     if (pose.atlas) image.setTexture(`${enemy.kind}-moves`, pose.frame);
     else image.setTexture(enemy.kind);
     image.setOrigin(0.5, pose.atlas ? 0.94 : 1);
-    if (enemy.kind !== "boss") image.setTint([0xffe2ca, 0xc5ffff, 0xd4dcff, 0xffdfaf, 0xe9d2ff][this.options.stageIndex]);
     const t = enemy.downTime;
     const down = enemy.hp <= 0 && !enemy.fleeing;
     const topple = down ? ease(t / 0.65) : 0;

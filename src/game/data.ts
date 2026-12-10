@@ -63,11 +63,11 @@ export const bosses = [
 ] as const;
 
 export const stages = [
-  { name: "Simpang Beo", place: "Lau Dendang", time: "Sore", image: "/game/stages/simpang-beo.png", story: "Bang Peluit dan anak buahnya bikin orang susah lewat dekat tugu beo." },
-  { name: "Lau Dendang", place: "Jalur air", time: "Senja", image: "/game/stages/lau-dendang.png", story: "Si Rawa bikin kanal naik. Warga jadi tak bisa menyeberang." },
-  { name: "Tembung", place: "Jalan besar", time: "Malam hujan", image: "/game/stages/tembung.png", story: "Guntur Kabel bikin lampu jalan mati hidup. Cari dia sebelum makin kacau." },
-  { name: "Pajak Gambir", place: "Pasar", time: "Pagi", image: "/game/stages/pajak-gambir.png", story: "Damar Peti minta uang dari pedagang dan menutup lapak dengan peti." },
-  { name: "Kualanamu", place: "Batang Kuis", time: "Menjelang malam", image: "/game/stages/kualanamu.png", story: "Arga Gema memasang speaker di jalan menuju Kualanamu. Cari alat terakhirnya." },
+  { name: "Simpang Beo", place: "Lau Dendang", time: "Sore", enemyCrew: "peluit", image: "/game/stages/simpang-beo.png", story: "Bang Peluit dan anak buahnya bikin orang susah lewat dekat tugu beo." },
+  { name: "Lau Dendang", place: "Jalur air", time: "Senja", enemyCrew: "rawa", image: "/game/stages/lau-dendang.png", story: "Si Rawa bikin kanal naik. Warga jadi tak bisa menyeberang." },
+  { name: "Tembung", place: "Jalan besar", time: "Malam hujan", enemyCrew: "kabel", image: "/game/stages/tembung.png", story: "Guntur Kabel bikin lampu jalan mati hidup. Cari dia sebelum makin kacau." },
+  { name: "Pajak Gambir", place: "Pasar", time: "Pagi", enemyCrew: "peti", image: "/game/stages/pajak-gambir.png", story: "Damar Peti minta uang dari pedagang dan menutup lapak dengan peti." },
+  { name: "Kualanamu", place: "Batang Kuis", time: "Menjelang malam", enemyCrew: "gema", image: "/game/stages/kualanamu.png", story: "Arga Gema memasang speaker di jalan menuju Kualanamu. Cari alat terakhirnya." },
 ] as const;
 
 export const endings: Record<FighterId, string> = {

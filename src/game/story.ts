@@ -90,7 +90,7 @@ export function getStoryScene(stageIndex: number, heroId: FighterId, beat: Story
   const scene = {
     arrival: { kicker: `STAGE 0${stage + 1} · ${stages[stage].time}`, title: stages[stage].name, lines: [other("Narator", script.arrival), heroLine] },
     "after-wave-1": { kicker: "GELOMBANG 1 SELESAI", title: "Warga mulai bisa lewat", lines: [other("Warga", script.first), heroLine] },
-    "after-wave-2": { kicker: "GELOMBANG 2 SELESAI", title: "Bocil akhirnya cerita", lines: [other("Bocil Usil", script.second, "/game/enemies/bocil-usil.png"), heroLine] },
+    "after-wave-2": { kicker: "GELOMBANG 2 SELESAI", title: "Bocil akhirnya cerita", lines: [other("Bocil Usil", script.second, `/game/enemies/crews/${stages[stage].enemyCrew}/portrait.png`), heroLine] },
     "boss-entrance": { kicker: "GELOMBANG 3 SELESAI", title: boss.name, lines: [bossLine(script.challenge), heroLine] },
     "boss-defeat": { kicker: `BOS 0${stage + 1} TUMBANG`, title: "Lanjut ke mana?", lines: [bossLine(script.defeat), heroLine, other("Narator", script.clue)] },
   }[beat];
