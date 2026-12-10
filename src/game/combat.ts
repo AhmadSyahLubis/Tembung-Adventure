@@ -1,7 +1,8 @@
 import { fighters } from "./data";
+import { abilityIds, isAbility } from "./abilities";
 
 export type FighterId = "raka" | "nala" | "bima" | "sari";
-export type Move = "idle" | "walk" | "jump" | "crouch" | "guard" | "punch" | "kick" | "special1" | "special2" | "ultimate" | "hurt" | "ko";
+export type Move = "idle" | "walk" | "jump" | "crouch" | "guard" | "punch" | "kick" | "special1" | "special2" | "special3" | "ultimate" | "hurt" | "ko";
 export type Controls = {
   move: number;
   jump?: boolean;
@@ -11,12 +12,13 @@ export type Controls = {
   kick?: boolean;
   special1?: boolean;
   special2?: boolean;
+  special3?: boolean;
   ultimate?: boolean;
 };
 export type FightEvent = { type: "attack" | "hit" | "guard" | "jump" | "land" | "ko" | "round" | "shield" | "dash"; actor: 0 | 1; move?: Move };
 export type FighterState = {
   id: FighterId; x: number; y: number; vy: number; hp: number; maxHp: number; meter: number;
-  facing: 1 | -1; action: Move; actionTime: number; cooldowns: [number, number];
+  facing: 1 | -1; action: Move; actionTime: number; cooldowns: [number, number, number];
   guarding: boolean; crouching: boolean; stun: number; defenseTime: number;
   comboHits: number; comboWindow: number;
 };
@@ -31,7 +33,7 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 function newFighter(id: FighterId, x: number): FighterState {
   return {
     id, x, y: 0, vy: 0, hp: fighters[id].hp, maxHp: fighters[id].hp, meter: 0,
-    facing: x < 480 ? 1 : -1, action: "idle", actionTime: 0, cooldowns: [0, 0],
+    facing: x < 480 ? 1 : -1, action: "idle", actionTime: 0, cooldowns: [0, 0, 0],
     guarding: false, crouching: false, stun: 0, defenseTime: 0, comboHits: 0, comboWindow: 0,
   };
 }
@@ -61,7 +63,7 @@ function scoreRound(state: FightState, winner: 0 | 1): void {
     fighter.meter = Math.floor(fighter.meter / 2);
     fighter.action = "idle";
     fighter.actionTime = 0;
-    fighter.cooldowns = [0, 0];
+    fighter.cooldowns = [0, 0, 0];
     fighter.guarding = false;
     fighter.stun = 0;
     fighter.defenseTime = 0;
@@ -72,7 +74,7 @@ function performAttack(state: FightState, actor: 0 | 1, move: Move): void {
   const attacker = state.fighters[actor];
   const defender = state.fighters[actor === 0 ? 1 : 0];
   const data = fighters[attacker.id];
-  const def = move === "special1" ? data.special1 : move === "special2" ? data.special2 : move === "ultimate" ? data.ultimate : null;
+  const def = isAbility(move) ? data[move] : null;
   const range = def?.range ?? (move === "kick" ? 92 : 74);
   let damage = def?.damage ?? (move === "kick" ? 10 : 6);
   const duration = def?.duration ?? (move === "kick" ? 0.43 : 0.29);
@@ -80,8 +82,7 @@ function performAttack(state: FightState, actor: 0 | 1, move: Move): void {
   attacker.actionTime = duration;
   state.events.push({ type: "attack", actor, move });
 
-  if (move === "special1") attacker.cooldowns[0] = data.special1.cooldown;
-  if (move === "special2") attacker.cooldowns[1] = data.special2.cooldown;
+  if (isAbility(move) && move !== "ultimate") attacker.cooldowns[abilityIds.indexOf(move)] = data[move].cooldown;
   if (move === "ultimate") attacker.meter = 0;
 
   if (move === "special2") {
@@ -140,7 +141,7 @@ export function stepFight(state: FightState, dt: number, controls: [Controls, Co
     fighter.stun = Math.max(0, fighter.stun - elapsed);
     fighter.defenseTime = Math.max(0, fighter.defenseTime - elapsed);
     fighter.comboWindow = Math.max(0, fighter.comboWindow - elapsed);
-    fighter.cooldowns = fighter.cooldowns.map((time) => Math.max(0, time - elapsed)) as [number, number];
+    fighter.cooldowns = fighter.cooldowns.map((time) => Math.max(0, time - elapsed)) as FighterState["cooldowns"];
     fighter.guarding = !!input.guard && fighter.stun === 0 && fighter.actionTime === 0 && fighter.y === 0;
     fighter.crouching = !!input.crouch && fighter.y === 0 && fighter.actionTime === 0;
     if (fighter.y > 0 || fighter.vy > 0) {
@@ -170,6 +171,7 @@ export function stepFight(state: FightState, dt: number, controls: [Controls, Co
     if (input.ultimate && fighter.meter >= 100) move = "ultimate";
     else if (input.special1 && fighter.cooldowns[0] === 0) move = "special1";
     else if (input.special2 && fighter.cooldowns[1] === 0) move = "special2";
+    else if (input.special3 && fighter.cooldowns[2] === 0) move = "special3";
     else if (input.kick) move = "kick";
     else if (input.punch) move = "punch";
     if (move) performAttack(state, index as 0 | 1, move);

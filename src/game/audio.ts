@@ -1,5 +1,6 @@
 import type { FighterId } from "./combat";
 import type { BrawlEvent } from "./brawl";
+import { isAbility } from "./abilities";
 import { lobbyMusic, musicNotes, noteFrequency, stageMusic } from "./music";
 
 export class GameAudio {
@@ -155,10 +156,12 @@ export class GameAudio {
     if (event.type === "hit") { this.tone(125, 0.13, 0.065, "sawtooth", 52); this.noise(0.08, 0.03, 2100); }
     if (event.type === "ko") this.tone(105, 0.5, 0.07, "sawtooth", 34);
     if (event.type === "flee") this.tone(470, 0.22, 0.025, "triangle", 740);
-    if (event.type === "drop") { this.tone(260, 0.14, 0.025, "triangle", 110); this.noise(0.08, 0.01, 1200); }
-    if (event.type === "pickup") { this.tone(420, 0.13, 0.035, "triangle", 690); this.tone(680, 0.17, 0.018, "sine", 840); }
-    if (event.type === "weapon_break") { this.noise(0.17, 0.024, 2800); this.tone(310, 0.18, 0.023, "sawtooth", 95); }
     if (event.type === "wave") { this.tone(120, 0.35, 0.045, "triangle", 230); this.tone(240, 0.3, 0.02, "sine", 410); }
+    if (event.type === "charge") {
+      const ultimate = event.move === "ultimate";
+      this.tone(ultimate ? 98 : 207, ultimate ? 0.55 : 0.2, ultimate ? 0.055 : 0.023, "triangle", ultimate ? 245 : 306);
+      if (ultimate) this.tone(147, 0.48, 0.026, "sine", 392);
+    }
     if (event.type !== "attack") return;
     if (event.source === "enemy") {
       if (event.attackKind === "punch") { this.noise(0.08, event.kind === "boss" ? 0.032 : 0.02, 1100); this.tone(170, 0.1, 0.023, "triangle", 80); }
@@ -168,15 +171,33 @@ export class GameAudio {
         const frequencies = [410, 310, 760, 95, 240];
         const waves: OscillatorType[] = ["triangle", "sine", "square", "sawtooth", "triangle"];
         const strength = event.kind === "boss" ? 1 : event.kind === "bocil" ? 0.3 : 0.55;
-        this.tone(frequencies[stage], 0.38 * strength, 0.055 * strength, waves[stage], [180, 130, 270, 42, 75][stage]);
+        const pitch = event.move === "special2" ? 1.32 : event.move === "special3" ? 0.71 : 1;
+        const duration = event.move === "ultimate" ? 0.64 : event.move === "special2" ? 0.23 : 0.38;
+        this.tone(frequencies[stage] * pitch, duration * strength, 0.055 * strength, waves[stage], [180, 130, 270, 42, 75][stage] * pitch);
+        if (event.move === "ultimate") {
+          this.tone(92, 0.55, 0.065, "triangle", 32);
+          this.noise(0.29, 0.035, 3200);
+        }
         if (stage === 2 || stage === 4) this.tone(frequencies[stage] * 1.5, 0.2, 0.025 * strength, "square", 150);
         this.noise(0.18, 0.016 * strength, [1200, 2300, 3200, 500, 1500][stage]);
       }
       return;
     }
-    if (event.move === "punch") { this.noise(event.weapon ? 0.11 : 0.07, event.weapon ? 0.04 : 0.028, event.weapon === "golok" ? 3100 : 1200); this.tone(event.weapon === "pentungan" ? 105 : 230, 0.1, 0.025, "triangle", 75); }
+    if (event.move === "punch") { this.noise(0.07, 0.028, 1200); this.tone(230, 0.1, 0.025, "triangle", 75); }
     if (event.move === "kick") { this.noise(0.12, 0.035, 900); this.tone(175, 0.14, 0.024, "triangle", 75); }
-    if (!event.move?.startsWith("special") && event.move !== "ultimate") return;
+    if (!isAbility(event.move)) return;
+    if (event.move === "special2") {
+      const pitch = { raka: 280, nala: 350, bima: 155, sari: 740 }[fighter];
+      this.tone(pitch, 0.32, 0.046, "triangle", pitch * 1.45);
+      this.noise(0.13, 0.021, fighter === "bima" ? 630 : 2100);
+      return;
+    }
+    if (event.move === "special3") {
+      const pitch = { raka: 170, nala: 530, bima: 95, sari: 630 }[fighter];
+      this.tone(pitch, 0.46, 0.059, fighter === "nala" ? "sine" : "sawtooth", pitch * 0.43);
+      this.tone(pitch * 1.9, 0.19, 0.027, "triangle", pitch * 1.1);
+      return;
+    }
     const large = event.move === "ultimate";
     if (fighter === "raka") { this.tone(190, large ? 0.65 : 0.28, large ? 0.08 : 0.055, "sawtooth", large ? 58 : 75); this.noise(0.22, 0.018, 1100); }
     if (fighter === "nala") { this.tone(370, large ? 0.7 : 0.38, 0.055, "sine", large ? 135 : 220); this.noise(0.28, 0.015, 2300); }

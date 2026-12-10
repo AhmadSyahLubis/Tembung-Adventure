@@ -10,16 +10,16 @@ Gema Tembung adalah game aksi 2D pixel art untuk satu pemain. Pilih satu jagoan,
 2. Hadapi tiga gelombang anak buah, baca dialog di sela pertarungan, lalu lawan bosnya.
 3. Menangkan pertarungan untuk membuka stage berikutnya. Browser menyimpan progres secara terpisah untuk tiap jagoan.
 
-Dekati golok atau pentungan yang jatuh untuk mengambilnya. Senjata memperkuat pukulan selama enam kali pakai dan tetap terlihat di genggaman saat menendang. Lobi dan tiap stage punya musik sendiri. Saat dialog atau jeda, volume musik turun. Pukulan, tendangan, serta jurus punya efek suara masing-masing.
+Pertarungan mengandalkan pukulan, tendangan, dan elemen tiap jagoan. Setiap jagoan dan bos punya tiga skill serta satu ultimate. Jauhi area yang ditandai saat bos menyiapkan jurus. Lobi dan tiap stage punya musik sendiri. Saat dialog atau jeda, volume musik turun.
 
 ### Jagoan
 
-| Jagoan | Elemen | Gaya main |
+| Jagoan | Elemen | Skill 1 / 2 / 3 dan ultimate |
 | --- | --- | --- |
-| Ahmad | Api | Serangan cepat dari jarak dekat |
-| Yoga | Petir | Sambaran jarak jauh dan gerak cepat |
-| Fatih Anggi | Tanah | Tahan pukul dan bisa memulihkan HP dengan Teguh |
-| Dinda | Air | Menjaga jarak dan bertahan dengan Tirai Air |
+| Ahmad | Api | Tinju Bara / Luncur Pijar / Sembur Bara / **Lingkar Bara** |
+| Yoga | Petir | Sambar Garis / Langkah Tegangan / Sambar Langit / **Jaring Kilat** |
+| Fatih Anggi | Tanah | Retak Tanah / Teguh / Dorong Batu / **Gempa Gambir** |
+| Dinda | Air | Arus Datar / Tirai Air / Pusaran Parit / **Arus Balik** |
 
 ### Stage
 
@@ -39,8 +39,8 @@ Dekati golok atau pentungan yang jatuh untuk mengambilnya. Senjata memperkuat pu
 | Lompat | `W` |
 | Pukul / tendang | `J` / `K` |
 | Tahan serangan | `L` |
-| Jurus 1 / 2 | `U` / `I` |
-| Jurus pamungkas | `O` |
+| Skill 1 / 2 / 3 | `U` / `I` / `P` |
+| Ultimate saat meter penuh | `O` |
 | Jeda | `Esc` |
 
 Gamepad dan tombol layar sentuh juga tersedia. Musik mulai setelah interaksi pertama. Tekan ikon ♪ untuk mematikan atau menyalakan suara.

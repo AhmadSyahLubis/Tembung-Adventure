@@ -21,13 +21,15 @@ Gambar dalam folder ini dibuat khusus untuk Gema Tembung menggunakan **imagegen 
 
 | Kelompok | File | Pemakaian |
 |---|---|---|
-| Pose hero | `concept/fighters/poses/{raka,nala,bima,yoga}-{walk,walk2,jump,punch,kick,ko}.png` | Dua langkah, lompat, serang, dan KO per pahlawan |
-| Pose senjata hero | `concept/fighters/poses/{raka,nala,bima,yoga}-{golok,pentungan}-{punch,kick}.png` | Enam belas pose pukul dan tendang dengan senjata tetap di genggaman |
+| Pose hero | `concept/fighters/poses/{raka,nala,bima,yoga}-{walk,walk2,jump,punch,kick,ko}.png` | Lompat, serang, KO, dan arsip dua pose jalan lama |
+| Siklus jalan | `public/game/fighters/walk/{raka,yoga,bima,nala}.png` | Delapan pose per jagoan. Setiap kaki bergantian kontak, menahan beban, lewat, dan terangkat. |
+| Pose jurus | `public/game/{fighters,enemies}/skills/` | Empat kolom untuk skill 1–3 dan ultimate. Tiga baris untuk ancang-ancang, pelepasan, dan pemulihan. |
+| Pose senjata hero | `concept/fighters/poses/{raka,nala,bima,yoga}-{golok,pentungan}-{punch,kick}.png` | Enam belas pose tersimpan sebagai arsip aset |
 | Musuh umum | [Preman](concept/enemies/preman.png), [bocil usil](concept/enemies/bocil-usil.png) | Tiga gelombang awal tiap stage; bocil kabur saat tertangkap |
 | Atlas gerak musuh | `concept/enemies/{preman,bocil-usil,boss-peluit,boss-rawa,boss-kabel,boss-peti,boss-gema}-moves.png` | Empat frame per musuh: langkah kiri, langkah kanan, pukul, tendang atau prank |
 | Bos stage | [Bang Peluit](concept/enemies/boss-peluit.png), [Si Rawa](concept/enemies/boss-rawa.png), [Guntur Kabel](concept/enemies/boss-kabel.png), [Damar Peti](concept/enemies/boss-peti.png), [Arga Gema](concept/enemies/boss-gema.png) | Musuh akhir kelima stage |
 | Pose jurus bos | `concept/enemies/boss-{peluit,rawa,kabel,peti,gema}-attack.png` | Frame serang khas bos dengan transisi blend |
-| Senjata | [Golok](concept/weapons/golok.svg), [pentungan](concept/weapons/pentungan.svg) | Pickup acak dari preman/bos, dibuat sebagai SVG orisinal |
+| Senjata | [Golok](concept/weapons/golok.svg), [pentungan](concept/weapons/pentungan.svg) | Arsip SVG |
 
 Pose hero, musuh, dan senjata tambahan dibuat dengan mengedit aset konsep orisinal masing-masing melalui imagegen agar identitas visual tetap konsisten. PNG hero/bos memakai transparansi; dua SVG senjata dibuat langsung sebagai vektor. Musik dan efek suara dibuat prosedural melalui Web Audio dan tidak memakai file pihak ketiga.
 
@@ -44,6 +46,10 @@ Sprite baru berada di `public/game/enemies/crews/`, dikelompokkan menurut bos. T
 | `gema` | Jaket hitam berpanel ungu dan headphone untuk preman. Hoodie ungu, headphone, dan speaker kecil untuk bocil. |
 
 Atlas dibuat dengan ImageGen bawaan menggunakan sprite lama sebagai acuan gaya. Urutan frame preman adalah diam, langkah kiri, langkah kanan, pukul, tendang, dan jurus. Urutan frame bocil adalah diam, langkah kiri, langkah kanan, usil, lari, dan kaget.
+
+### Animasi jagoan dan jurus
+
+ImageGen memakai potret orisinal tiap karakter sebagai acuan wajah, kostum, dan pixel art. Untuk jalan, setiap lembar menggambarkan dua langkah penuh dengan ayunan lengan dan kaki yang berlawanan. Untuk jurus, setiap lembar memuat empat gerakan sesuai elemen karakter, dari ancang-ancang hingga pulih. Frame dikemas ke sel transparan 448 × 448 dengan garis pijakan yang sama. Efek api, petir, air, tanah, angin, dan gema digambar saat jurus dilepas.
 
 ## Prompt final
 

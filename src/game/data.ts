@@ -14,6 +14,7 @@ export type FighterDefinition = {
   portrait: string;
   special1: { name: string; damage: number; range: number; cooldown: number; duration: number };
   special2: { name: string; damage: number; range: number; cooldown: number; duration: number };
+  special3: { name: string; damage: number; range: number; cooldown: number; duration: number };
   ultimate: { name: string; damage: number; range: number; duration: number };
 };
 
@@ -24,6 +25,7 @@ export const fighters: Record<FighterId, FighterDefinition> = {
     portrait: "/game/fighters/raka-bara.png",
     special1: { name: "Tinju Bara", damage: 12, range: 108, cooldown: 4, duration: 0.42 },
     special2: { name: "Luncur Pijar", damage: 15, range: 115, cooldown: 8, duration: 0.54 },
+    special3: { name: "Sembur Bara", damage: 18, range: 130, cooldown: 8, duration: 0.66 },
     ultimate: { name: "Lingkar Bara", damage: 32, range: 135, duration: 0.88 },
   },
   nala: {
@@ -32,6 +34,7 @@ export const fighters: Record<FighterId, FighterDefinition> = {
     portrait: "/game/fighters/nala-ombak.png",
     special1: { name: "Arus Datar", damage: 10, range: 290, cooldown: 5, duration: 0.5 },
     special2: { name: "Tirai Air", damage: 0, range: 0, cooldown: 10, duration: 0.48 },
+    special3: { name: "Pusaran Parit", damage: 13, range: 190, cooldown: 8, duration: 0.69 },
     ultimate: { name: "Arus Balik", damage: 28, range: 185, duration: 0.88 },
   },
   bima: {
@@ -40,6 +43,7 @@ export const fighters: Record<FighterId, FighterDefinition> = {
     portrait: "/game/fighters/bima-tanah.png",
     special1: { name: "Retak Tanah", damage: 14, range: 150, cooldown: 6, duration: 0.52 },
     special2: { name: "Teguh", damage: 0, range: 0, cooldown: 12, duration: 0.48 },
+    special3: { name: "Dorong Batu", damage: 17, range: 130, cooldown: 8, duration: 0.67 },
     ultimate: { name: "Gempa Gambir", damage: 34, range: 160, duration: 0.95 },
   },
   sari: {
@@ -48,6 +52,7 @@ export const fighters: Record<FighterId, FighterDefinition> = {
     portrait: "/game/fighters/yoga-kilat.png",
     special1: { name: "Sambar Garis", damage: 11, range: 330, cooldown: 5, duration: 0.4 },
     special2: { name: "Langkah Tegangan", damage: 0, range: 0, cooldown: 8, duration: 0.3 },
+    special3: { name: "Sambar Langit", damage: 16, range: 240, cooldown: 9, duration: 0.64 },
     ultimate: { name: "Jaring Kilat", damage: 29, range: 260, duration: 0.78 },
   },
 };

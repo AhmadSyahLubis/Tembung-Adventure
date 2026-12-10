@@ -2,18 +2,17 @@
 
 import { useEffect, useRef } from "react";
 import type { FighterId } from "@/game/combat";
-import type { BrawlEvent, BrawlState, WeaponKind } from "@/game/brawl";
+import type { BrawlEvent, BrawlState } from "@/game/brawl";
 import { InputHub, type TouchButton } from "@/game/input";
 
 type Props = {
   player: FighterId;
-  weapon: WeaponKind | null;
   stageIndex: number;
   paused: boolean;
   continueToken: number;
   onSnapshot: (state: BrawlState) => void;
   onEvent: (event: BrawlEvent, fighter: FighterId) => void;
-  onFinish: (won: boolean, weapon: WeaponKind | null) => void;
+  onFinish: (won: boolean) => void;
   onPause: () => void;
 };
 
@@ -23,6 +22,7 @@ const touchButtons: Array<{ key: TouchButton; label: string; className?: string 
   { key: "kick", label: "Tendang", className: "hit" }, { key: "guard", label: "Guard" },
   { key: "special1", label: "Skill 1", className: "skill" },
   { key: "special2", label: "Skill 2", className: "skill" },
+  { key: "special3", label: "Skill 3", className: "skill" },
   { key: "ultimate", label: "Ultimate", className: "ultimate" },
 ];
 
@@ -64,20 +64,19 @@ export function GameCanvas(props: Props) {
         scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: 960, height: 540 },
         scene: new Arena({
           player: props.player,
-          weapon: props.weapon,
           stageIndex: props.stageIndex,
           getControls: () => hub.current!.read(0),
           isPaused: () => latest.current.paused,
           getContinueToken: () => latest.current.continueToken,
           onSnapshot: (state) => latest.current.onSnapshot(state),
           onEvent: (event, fighter) => latest.current.onEvent(event, fighter),
-          onFinish: (won, carriedWeapon) => latest.current.onFinish(won, carriedWeapon),
+          onFinish: (won) => latest.current.onFinish(won),
         }),
       });
     }
     void boot();
     return () => { active = false; game?.destroy(true); };
-  }, [props.player, props.stageIndex, props.weapon]);
+  }, [props.player, props.stageIndex]);
 
   const touch = (key: TouchButton, down: boolean) => hub.current?.touch(key, down);
   return (

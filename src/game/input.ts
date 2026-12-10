@@ -1,13 +1,13 @@
 import type { Controls } from "./combat";
 
-type Button = "left" | "right" | "up" | "down" | "guard" | "punch" | "kick" | "special1" | "special2" | "ultimate";
+type Button = "left" | "right" | "up" | "down" | "guard" | "punch" | "kick" | "special1" | "special2" | "special3" | "ultimate";
 const p1: Record<Button, string> = {
   left: "KeyA", right: "KeyD", up: "KeyW", down: "KeyS", guard: "KeyL",
-  punch: "KeyJ", kick: "KeyK", special1: "KeyU", special2: "KeyI", ultimate: "KeyO",
+  punch: "KeyJ", kick: "KeyK", special1: "KeyU", special2: "KeyI", special3: "KeyP", ultimate: "KeyO",
 };
 const p2: Record<Button, string> = {
   left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", guard: "Numpad3",
-  punch: "Numpad1", kick: "Numpad2", special1: "Numpad4", special2: "Numpad5", ultimate: "Numpad6",
+  punch: "Numpad1", kick: "Numpad2", special1: "Numpad4", special2: "Numpad5", special3: "Numpad7", ultimate: "Numpad6",
 };
 
 export class InputHub {
@@ -57,6 +57,7 @@ export class InputHub {
       kick: edge("kick") || padEdge(1),
       special1: edge("special1") || padEdge(2),
       special2: edge("special2") || padEdge(3),
+      special3: edge("special3") || padEdge(7),
       ultimate: edge("ultimate") || padEdge(5),
     };
     this.previousPads[player] = buttons;

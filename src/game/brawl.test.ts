@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { advanceBrawl, createBrawl, stepBrawl } from "./brawl";
+import { abilityFrame, abilityIds, bossSkills } from "./abilities";
+import { fighterOrder, fighters } from "./data";
+import { WALK_STEP_DISTANCE } from "./walkCycle";
 
 describe("story brawl", () => {
   it("starts with a mixed wave and introduces the stage boss after three waves", () => {
@@ -77,6 +80,7 @@ describe("story brawl", () => {
       state.enemies = [boss];
       state.hero.meter = 50;
       stepBrawl(state, 1 / 60, { move: 0, guard: true });
+      stepBrawl(state, 0.55, { move: 0, guard: true });
       return { x: state.hero.x, slow: state.hero.slowTime, meter: state.hero.meter, hp: state.hero.hp, pulse: state.hero.pulseTime };
     });
     expect(observed[0].x).toBeLessThan(210);
@@ -89,8 +93,8 @@ describe("story brawl", () => {
   it("tracks walking steps and a short landing recovery", () => {
     const state = createBrawl("raka", 0);
     state.enemies.forEach((enemy) => { enemy.x = 900; enemy.attackTimer = 100; });
-    stepBrawl(state, 0.25, { move: 1 });
-    expect(state.hero.travelDistance).toBeGreaterThan(50);
+    stepBrawl(state, (WALK_STEP_DISTANCE + 1) / fighters.raka.speed, { move: 1 });
+    expect(state.hero.travelDistance).toBeGreaterThanOrEqual(WALK_STEP_DISTANCE);
     expect(state.events.some((event) => event.type === "step")).toBe(true);
     state.hero.y = 2;
     state.hero.vy = -200;
@@ -99,53 +103,79 @@ describe("story brawl", () => {
     expect(state.events.some((event) => event.type === "land")).toBe(true);
   });
 
-  it("drops weapons from preman and bosses, never from fleeing children", () => {
+  it.each(["preman", "boss"] as const)("knocks down a %s with no pickup event", (kind) => {
     const state = createBrawl("raka", 0);
-    const preman = state.enemies.find((enemy) => enemy.kind === "preman")!;
-    preman.x = state.hero.x + 70;
-    preman.hp = 1;
-    state.enemies = [preman];
-    stepBrawl(state, 1 / 60, { move: 0, punch: true }, () => 0.2);
-    expect(state.drops).toHaveLength(1);
-    expect(state.drops[0].kind).toBe("pentungan");
-    const childState = createBrawl("raka", 0);
-    const child = childState.enemies.find((enemy) => enemy.kind === "bocil")!;
-    child.x = childState.hero.x + 70;
-    childState.enemies = [child];
-    stepBrawl(childState, 1 / 60, { move: 0, punch: true }, () => 0);
-    expect(childState.drops).toHaveLength(0);
-    const bossState = createBrawl("raka", 0);
-    bossState.wave = 4;
-    bossState.enemies = [{ ...bossState.enemies[0], kind: "boss", x: bossState.hero.x + 70, hp: 1 }];
-    stepBrawl(bossState, 1 / 60, { move: 0, punch: true }, () => 0.9);
-    expect(bossState.drops).toHaveLength(1);
-    expect(bossState.drops[0].kind).toBe("golok");
+    state.enemies = [{ ...state.enemies[0], kind, hp: 1, x: state.hero.x + 70 }];
+    stepBrawl(state, 1 / 60, { move: 0, punch: true });
+    expect(state.events.map((event) => event.type)).toEqual(["attack", "ko"]);
+    expect(state).not.toHaveProperty("drops");
   });
 
-  it("picks up a weapon and spends its limited hits for extra reach", () => {
-    const state = createBrawl("sari", 0);
-    state.drops = [{ id: 1, kind: "golok", x: state.hero.x, life: 10 }];
-    stepBrawl(state, 1 / 60, { move: 0 });
-    expect(state.hero.weapon).toBe("golok");
-    expect(state.drops).toHaveLength(0);
+  it("charges skill 3 before applying the fighter-specific effect", () => {
+    const state = createBrawl("nala", 0);
     const enemy = state.enemies[0];
-    enemy.x = state.hero.x + 120;
-    const oldHp = enemy.hp;
-    stepBrawl(state, 1 / 60, { move: 0, punch: true });
-    expect(enemy.hp).toBeLessThan(oldHp);
-    expect(state.hero.weaponUses).toBe(5);
-  });
-
-  it("keeps the last weapon visible through its final swing", () => {
-    const state = createBrawl("raka", 0, "golok");
-    state.hero.weaponUses = 1;
-    stepBrawl(state, 1 / 60, { move: 0, punch: true });
-    expect(state.hero.weapon).toBeNull();
-    expect(state.hero.swingWeapon).toBe("golok");
+    state.enemies = [enemy];
+    enemy.x = state.hero.x + 145;
+    enemy.attackTimer = 99;
+    stepBrawl(state, 1 / 60, { move: 0, special3: true });
+    expect(state.hero.action).toBe("special3");
+    expect(state.hero.cooldowns[2]).toBeGreaterThan(0);
+    expect(enemy.hp).toBe(enemy.maxHp);
     stepBrawl(state, 0.3, { move: 0 });
-    expect(state.hero.swingWeapon).toBeNull();
+    expect(state.events.some((event) => event.type === "attack" && event.move === "special3")).toBe(true);
+    expect(enemy.hp).toBeLessThan(enemy.maxHp);
+    expect(enemy.x).toBeLessThan(state.hero.x + 110);
   });
 
+  it("lets the player leave a boss ultimate's marked area before it lands", () => {
+    const state = createBrawl("raka", 2);
+    const boss = { ...state.enemies[0], kind: "boss" as const, x: state.hero.x + 80, attackTimer: 0, attackCount: 7 };
+    state.enemies = [boss];
+    stepBrawl(state, 1 / 60, { move: 0 });
+    expect(state.events.some((event) => event.type === "charge" && event.move === "ultimate")).toBe(true);
+    expect(state.hero.hp).toBe(100);
+    for (let i = 0; i < 52; i++) stepBrawl(state, 1 / 60, { move: 1 });
+    expect(state.hero.hp).toBe(100);
+    expect(boss.cast?.released).toBe(true);
+  });
+
+  it("plays the preparation, release and recovery for every hero ability", () => {
+    for (const id of fighterOrder) {
+      abilityIds.forEach((move, column) => {
+        const state = createBrawl(id, 0);
+        state.hero.meter = 100;
+        stepBrawl(state, 1 / 60, { move: 0, [move]: true });
+        const cast = state.hero.cast!;
+        expect(cast.move).toBe(move);
+        expect(abilityFrame(cast, state.hero.actionTime)).toBe(column);
+        stepBrawl(state, cast.windup + 0.01, { move: 0 });
+        expect(state.events.some((event) => event.type === "attack" && event.move === move)).toBe(true);
+        expect(abilityFrame(cast, state.hero.actionTime)).toBe(4 + column);
+        stepBrawl(state, state.hero.actionTime - 0.02, { move: 0 });
+        expect(abilityFrame(cast, state.hero.actionTime)).toBe(8 + column);
+        if (move !== "ultimate") expect(state.hero.cooldowns[column]).toBeGreaterThan(fighters[id][move].cooldown - 1);
+        else expect(state.hero.meter).toBe(0);
+      });
+    }
+  });
+
+  it("gives each boss four different casts in its attack rotation", () => {
+    bossSkills.forEach((skills, stage) => {
+      const identified = [2, 4, 6, 7].map((attackCount) => {
+        const state = createBrawl("raka", stage);
+        const boss = { ...state.enemies[0], kind: "boss" as const, x: state.hero.x + 82, attackTimer: 0, attackCount };
+        state.enemies = [boss];
+        stepBrawl(state, 1 / 60, { move: 0, guard: true });
+        const cast = state.enemies[0].cast!;
+        expect(state.events[0].type).toBe("charge");
+        stepBrawl(state, cast.windup + 0.01, { move: 0, guard: true });
+        expect(state.events.some((event) => event.type === "attack" && event.move === cast.move)).toBe(true);
+        return skills[cast.move].name;
+      });
+      expect(identified).toEqual(abilityIds.map((move) => skills[move].name));
+      expect(new Set(identified).size).toBe(4);
+    });
+  });
   it("gives the hero a brief recovery window after a crowd hit", () => {
     const state = createBrawl("raka", 0);
     state.enemies = state.enemies.filter((enemy) => enemy.kind === "preman");
