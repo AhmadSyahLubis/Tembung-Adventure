@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { advanceBrawl, createBrawl, stepBrawl, type BrawlEvent } from "./brawl";
+import { advanceBrawl, createBrawl, heroComboPreview, stepBrawl, type BrawlEvent } from "./brawl";
 import { InputHub } from "./input";
+import { comboPrefixLength, meleeCombos } from "./meleeCombo";
 
 const tick = 1 / 60;
 const noInput = { move: 0 };
@@ -91,5 +92,23 @@ describe("melee combinations", () => {
     const strikes = advance(state, 30).filter((event) => event.type === "attack");
     expect(strikes).toHaveLength(1);
     expect(strikes[0].finisher).toBeUndefined();
+  });
+
+  it("shows both the strike in windup and buffered taps without confirming an early finisher", () => {
+    const state = createBrawl("fatih", 0);
+    stepBrawl(state, tick, { move: 0, melee: ["punch", "punch"] });
+    expect(heroComboPreview(state)).toMatchObject({ moves: ["punch", "punch"], completed: undefined });
+    stepBrawl(state, tick, { move: 0, melee: ["kick"] });
+    expect(heroComboPreview(state)).toMatchObject({ moves: ["punch", "punch", "kick"], completed: undefined });
+    advance(state, 48);
+    expect(heroComboPreview(state)).toMatchObject({ completed: "push" });
+    advance(state, 100);
+    expect(heroComboPreview(state)).toMatchObject({ moves: [], completed: undefined });
+  });
+
+  it("highlights the longest matching prefix at the end of recent inputs", () => {
+    expect(comboPrefixLength(["kick", "punch", "punch"], meleeCombos.push.moves)).toBe(2);
+    expect(comboPrefixLength(["punch", "kick", "punch"], meleeCombos.stagger.moves)).toBe(3);
+    expect(comboPrefixLength(["punch", "punch"], meleeCombos.sweep.moves)).toBe(0);
   });
 });

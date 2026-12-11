@@ -1,5 +1,36 @@
-.app-frame:fullscreen {
+.app-frame[data-fullscreen="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  height: 100dvh;
+  min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.app-frame[data-fullscreen="true"] > :is(.story-full, .result-screen, .ending-screen) {
+  min-height: 100%;
+}
+
+.story-view[data-boss-dialogue="true"] .story-scene-title {
+  max-width: 56%;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.story-view[data-boss-dialogue="true"] .story-hero {
+  left: 3%;
+  right: auto;
+}
+
+.story-view[data-boss-dialogue="true"] .story-other {
+  right: 3%;
+  left: auto;
+  scale: -1 1;
+}
+
+.story-view[data-boss-dialogue="true"] .story-boss-fallen {
+  object-position: center bottom;
 }
 
 .landscape-prompt {
@@ -656,10 +687,8 @@
 }
 
 .fight-screen[data-fullscreen="true"] {
-  position: fixed;
-  inset: 0;
-  z-index: 21;
-  overflow: hidden;
+  height: 100%;
+  overflow: clip;
 }
 
 .fight-screen[data-fullscreen="true"] .fight-board {
@@ -694,4 +723,53 @@
   .fight-screen[data-fullscreen="true"] .arena-controls {
     bottom: max(6px, env(safe-area-inset-bottom));
   }
+}
+
+.combo-guide {
+  width: max-content;
+  max-width: 100%;
+  margin-top: 7px;
+  padding: 6px 8px;
+  border: 1px solid #ab9f895e;
+  color: #fff4de;
+  background: #141a22f2;
+  font-size: 0.75rem;
+  text-shadow: none;
+}
+
+.combo-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-bottom: 4px;
+}
+
+.combo-heading span { color: #dbcec0; font-size: .67rem; }
+.combo-guide ul { display: grid; grid-template-columns: auto 1fr; gap: 3px 7px; margin: 0; padding: 0; list-style: none; }
+.combo-guide li { display: grid; grid-template-columns: subgrid; grid-column: span 2; align-items: center; }
+.combo-sequence { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+
+.combo-sequence kbd {
+  display: grid;
+  min-width: 18px;
+  min-height: 16px;
+  padding: 0 2px;
+  place-items: center;
+  border: 1px solid #7c8390;
+  background: #262e3a;
+  font: 700 0.7rem/1 Arial, sans-serif;
+}
+
+.combo-sequence kbd[data-filled="true"] { border-color: #ffc175; color: #191008; background: #ffc175; }
+.combo-guide li[data-completed="true"], .combo-confirmation { color: #ffc175; font-weight: 800; }
+.combo-confirmation:not(:empty) { margin-top: 5px; }
+.combo-touch { display: none; }
+
+@media (pointer: coarse), (max-width: 540px) and (orientation: portrait) {
+  .combo-guide { margin-top: 4px; padding: 4px 5px; font-size: clamp(.58rem, 1.6vw, .72rem); }
+  .combo-guide ul { column-gap: 5px; }
+  .combo-sequence kbd { min-height: 14px; min-width: 0; font-size: clamp(.53rem, 1.4vw, .64rem); }
+  .combo-keyboard { display: none; }
+  .combo-touch { display: inline; }
 }

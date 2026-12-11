@@ -1,7 +1,7 @@
 import type { Controls, FighterId, Move } from "./combat";
 import { bosses, fighters } from "./data";
 import { difficulties, type Difficulty } from "./difficulty";
-import { alternateMeleeSide, bossKickStyle, bossMelee, canLinkMelee, crossedImpact, heroKickStyle, heroMelee, initialMeleeSides, isMeleeMove, type KickStyle, type MeleeMove, type MeleeSide, type MeleeSides } from "./meleeMotion";
+import { alternateMeleeSide, bossKickStyle, bossMelee, canLinkMelee, crossedImpact, heroKickStyle, heroMelee, initialMeleeSides, isMeleeMove, isMeleeWindup, type KickStyle, type MeleeMove, type MeleeSide, type MeleeSides } from "./meleeMotion";
 import { matchFinisher, meleeCombos, type MeleeCombo } from "./meleeCombo";
 import { BOSS_GUARD_DURATION } from "./guardAnimation";
 import { WALK_STEP_DISTANCE } from "./walkCycle";
@@ -14,7 +14,7 @@ export type BrawlEvent = { type: "attack" | "charge" | "hit" | "guard" | "jump" 
 export type EnemyKind = "preman" | "bocil" | "boss";
 type BufferedStrike = { move: MeleeMove; expiresAt: number };
 type MeleeHistory = { moves: readonly MeleeMove[]; expiresAt: number };
-export type BrawlHero = { id: FighterId; x: number; y: number; vy: number; hp: number; maxHp: number; meter: number; facing: 1 | -1; action: Move; actionTime: number; meleeSides: MeleeSides; strikeNumber: number; bufferedStrikes: readonly BufferedStrike[]; meleeHistory?: MeleeHistory; finisher?: MeleeCombo; cooldowns: [number, number, number]; cast?: AbilityCast; guarding: boolean; downTime: number; hitFlash: number; invulnerableTime: number; slowTime: number; pulseTime: number; landingTime: number; travelDistance: number };
+export type BrawlHero = { id: FighterId; x: number; y: number; vy: number; hp: number; maxHp: number; meter: number; facing: 1 | -1; action: Move; actionTime: number; meleeSides: MeleeSides; strikeNumber: number; bufferedStrikes: readonly BufferedStrike[]; meleeHistory?: MeleeHistory; finisher?: MeleeCombo; completedFinisher?: { id: MeleeCombo; expiresAt: number }; cooldowns: [number, number, number]; cast?: AbilityCast; guarding: boolean; downTime: number; hitFlash: number; invulnerableTime: number; slowTime: number; pulseTime: number; landingTime: number; travelDistance: number };
 export type BossCast = AbilityCast & { center: number; radius: number };
 type BossCombo = { name: MeleeCombo; step: 0 | 1 | 2 };
 export type BrawlEnemy = { id: number; kind: EnemyKind; name: string; x: number; hp: number; maxHp: number; facing: 1 | -1; action: "idle" | "walk" | "attack" | "guard" | "hurt" | "ko" | "flee"; actionTime: number; attackTimer: number; attackCount: number; attackKind: EnemyAttackKind; meleeSides: MeleeSides; strikeNumber: number; meleeCombo?: BossCombo; nextComboAt?: number; cast?: BossCast; walkDistance: number; downTime: number; fleeing: boolean; hitFlash: number };
@@ -58,6 +58,7 @@ export function advanceBrawl(state: BrawlState): void {
   if (state.phase !== "dialogue" || state.wave >= 4) return;
   state.events = [];
   clearMeleeInput(state.hero);
+  state.hero.completedFinisher = undefined;
   spawnWave(state, state.wave + 1);
   state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + difficulties[state.difficulty].healBetweenWaves);
   state.phase = "playing";
@@ -66,6 +67,17 @@ export function advanceBrawl(state: BrawlState): void {
 export function clearMeleeInput(hero: BrawlHero) {
   hero.bufferedStrikes = [];
   hero.meleeHistory = undefined;
+}
+
+export function heroComboPreview({ hero, elapsed }: Pick<BrawlState, "hero" | "elapsed">) {
+  const history = hero.meleeHistory;
+  const windup = isMeleeMove(hero.action) && isMeleeWindup(heroMelee(hero.id, hero.action, hero.meleeSides[hero.action]), hero.actionTime) ? hero.action : undefined;
+  const recent = history && history.expiresAt >= elapsed ? history.moves : [];
+  const moves = windup && hero.finisher ? [...meleeCombos[hero.finisher].moves] : [...recent];
+  if (windup && !hero.finisher) moves.push(windup);
+  for (const strike of hero.bufferedStrikes) if (strike.expiresAt >= elapsed) moves.push(strike.move);
+  const completed = hero.completedFinisher;
+  return { moves, completed: completed && completed.expiresAt >= elapsed ? completed.id : undefined };
 }
 
 function attack(state: BrawlState, move: AbilityId | MeleeMove) {
@@ -98,6 +110,7 @@ function resolveHeroAttack(state: BrawlState, move: Move) {
   const hero = state.hero;
   const def = isAbility(move) ? fighters[hero.id][move] : null;
   const finisher = isMeleeMove(move) ? hero.finisher : undefined;
+  if (finisher) hero.completedFinisher = { id: finisher, expiresAt: state.elapsed + 1.25 };
   const combo = finisher ? meleeCombos[finisher] : undefined;
   const range = (def?.range ?? (move === "kick" ? 115 : 92)) + (combo?.reach ?? 0);
   const damage = (def?.damage ?? (move === "kick" ? 12 : 8)) + (combo?.damage ?? 0);

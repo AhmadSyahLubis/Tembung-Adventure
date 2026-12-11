@@ -82,9 +82,12 @@ export function meleeAtlasFrame(move: MeleeMove, side: MeleeSide, motion: Timeli
   return offset + meleeFrame(motion, remaining);
 }
 
+export function isMeleeWindup(motion: Timeline, remaining: number) {
+  return remaining > motion.impactRemaining + TICK_TOLERANCE / TICKS_PER_SECOND;
+}
+
 export function crossedImpact(motion: Timeline, before: number, after: number) {
-  const impact = motion.impactRemaining + TICK_TOLERANCE / TICKS_PER_SECOND;
-  return before > impact && after <= impact;
+  return isMeleeWindup(motion, before) && !isMeleeWindup(motion, after);
 }
 
 export function canLinkMelee(motion: Timeline, remaining: number) {

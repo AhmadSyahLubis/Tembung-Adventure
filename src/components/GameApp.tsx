@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ComboGuide } from "./ComboGuide";
 import { GameCanvas } from "./GameCanvas";
 import { StoryView } from "./StoryView";
 import { bossSkills } from "@/game/abilities";
@@ -97,9 +98,9 @@ export function GameApp() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.code !== "Escape" || screen !== "fight" || needsLandscape) return;
+      if (event.code !== "Escape" || needsLandscape) return;
       if (viewportFullscreen) setViewportFullscreen(false);
-      else if (!nativeFullscreen && !dialogueOpen) setPaused((value) => !value);
+      else if (screen === "fight" && !nativeFullscreen && !dialogueOpen) setPaused((value) => !value);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -142,6 +143,14 @@ export function GameApp() {
     }
     setViewportFullscreen(true);
   };
+  const leaveStage = (destination: "home" | "map") => {
+    setPaused(false);
+    setViewportFullscreen(false);
+    if (document.fullscreenElement === screenRoot.current && screenRoot.current) {
+      void document.exitFullscreen().catch(() => {});
+    }
+    setScreen(destination);
+  };
   const beginFight = (index: number) => {
     dialogueWave.current = 0;
     setStageIndex(index); setSnapshot(null); setWon(false); setPaused(false); setDialogueOpen(false); setContinueToken(0); setFightKey((key) => key + 1); setScreen("fight");
@@ -162,7 +171,7 @@ export function GameApp() {
     else setScreen("result");
   };
   const nextFromResult = () => {
-    if (!won) { setScreen("map"); return; }
+    if (!won) { leaveStage("map"); return; }
     if (stageIndex === 4) setScreen("ending");
     else beginStage(stageIndex + 1);
   };
@@ -196,7 +205,7 @@ export function GameApp() {
     ? bossSkills[stageIndex][activeBoss.cast.move].name
     : activeBoss?.action === "guard" ? "Menangkis" : "Tiga skill dan satu ultimate";
 
-  return <main ref={screenRoot} className="app-frame">
+  return <main ref={screenRoot} className="app-frame" data-fullscreen={fullscreen}>
     <dialog ref={landscapePrompt} className="landscape-prompt" aria-labelledby="landscape-title" aria-describedby="landscape-description" onCancel={(event) => event.preventDefault()}>
       <div className="landscape-symbol" aria-hidden="true"><span /><span /></div>
       <h2 id="landscape-title">Putar HP ke landscape</h2>
@@ -249,7 +258,7 @@ export function GameApp() {
       <div className="fight-board">
         <GameCanvas key={fightKey} player={player} stageIndex={stageIndex} difficulty={difficulty} paused={paused || needsLandscape} continueToken={continueToken} hero={snapshot?.hero} controlsLocked={paused || dialogueOpen || needsLandscape} onSnapshot={onGameSnapshot} onEvent={(event, fighter) => audio.current?.play(event, fighter)} onFinish={finishFight} />
         <header className="fight-topline">
-          <button type="button" className="back-button" onClick={() => { setPaused(false); setScreen("map"); }}>← Peta</button>
+          <button type="button" className="back-button" onClick={() => leaveStage("map")}>← Peta</button>
           <span className="fight-location">{currentStage.name}</span>
           <div className="fight-actions">
             <button type="button" className="arena-fullscreen" onClick={toggleFullscreen} aria-label={fullscreen ? "Keluar layar penuh" : "Layar penuh"} aria-pressed={fullscreen}><span aria-hidden="true">⛶</span><span>{fullscreen ? "Perkecil" : "Layar penuh"}</span></button>
@@ -257,17 +266,17 @@ export function GameApp() {
             <button type="button" className="icon-button" disabled={dialogueOpen} onClick={() => setPaused((value) => !value)} aria-label={paused ? "Lanjut permainan" : "Jeda permainan"}>Ⅱ</button>
           </div>
         </header>
-        {snapshot && <div className="fight-hud"><div className="hud-side"><div className="hud-name"><strong>{currentFighter.name}</strong><span>{currentFighter.element}</span></div><div className="hp-track"><span style={{ width: `${snapshot.hero.hp / snapshot.hero.maxHp * 100}%` }} /></div></div>
+        {snapshot && <div className="fight-hud"><div className="hud-side"><div className="hud-name"><strong>{currentFighter.name}</strong><span>{currentFighter.element}</span></div><div className="hp-track"><span style={{ width: `${snapshot.hero.hp / snapshot.hero.maxHp * 100}%` }} /></div><ComboGuide state={snapshot} /></div>
           <div className="hud-center"><span>GELOMBANG {snapshot.wave} / 4</span><strong>{alive}</strong><span>MUSUH TERSISA</span></div><div className="hud-side right"><div className="hud-name"><strong>{snapshot.wave === 4 ? boss.name : "GEROMBOLAN"}</strong><span>{snapshot.wave === 4 ? boss.element : "Preman & bocil usil"}</span></div><div className="hp-track"><span style={{ width: `${activeBoss ? activeBoss.hp / activeBoss.maxHp * 100 : Math.max(0, alive / snapshot.enemies.length * 100)}%` }} /></div><div className="meter-track"><span style={{ width: `${snapshot.wave === 4 ? bossCharge : snapshot.wave / 4 * 100}%` }} /></div><small>{snapshot.wave === 4 ? bossStatus : "Bocil usil kabur setelah tertangkap"}</small></div></div>}
-        {paused && <div className="pause-overlay"><p className="eyebrow">JEDA</p><h2>Tarik napas.</h2><button type="button" className="primary-button" onClick={() => setPaused(false)}>Lanjut <span>→</span></button><button type="button" className="secondary-button" onClick={() => { setPaused(false); setScreen("map"); }}>Keluar arena</button></div>}
+        {paused && <div className="pause-overlay"><p className="eyebrow">JEDA</p><h2>Tarik napas.</h2><button type="button" className="primary-button" onClick={() => setPaused(false)}>Lanjut <span>→</span></button><button type="button" className="secondary-button" onClick={() => leaveStage("map")}>Keluar arena</button></div>}
         {dialogueOpen && snapshot?.phase === "dialogue" && <StoryView scene={waveScene} lineIndex={dialogueLine} onNext={advanceWaveDialogue} onSkip={() => { setDialogueOpen(false); setContinueToken((token) => token + 1); }} overlay />}
         <div className="fight-bottom">A/D jalan · W lompat · J pukul · K tendang · L tahan</div>
       </div>
     </section>}
 
-    {screen === "result" && <section className="result-screen" style={{ backgroundImage: `linear-gradient(90deg, #11151bf5, #11151ba8), url('${currentStage.image}')` }}><div className="result-copy"><p className="eyebrow">STAGE 0{stageIndex + 1} / {currentStage.name}</p><h2>{won ? "AMAN, LANJUT!" : "COBA LAGI."}</h2><p>{won ? `${boss.name} sudah kalah. ${stageIndex === stages.length - 1 ? "Kualanamu tenang lagi." : currentFighter.name + " bisa lanjut ke tempat berikutnya."}` : `Anak buah ${boss.name} masih ramai. Coba lagi, lalu hadapi jurus ${boss.move}.`}</p><div className="result-actions"><button type="button" className="primary-button" onClick={nextFromResult}>{won ? stageIndex === 4 ? "Lihat Ending" : "Tempat Berikutnya" : "Peta Cerita"}<span>→</span></button><button type="button" className="secondary-button" onClick={() => beginFight(stageIndex)}>Ulangi Stage</button><button type="button" className="text-button" onClick={() => setScreen("home")}>Menu utama</button></div></div><img className="result-portrait" src={won ? currentFighter.portrait : boss.image} alt={won ? currentFighter.name : boss.name} /></section>}
+    {screen === "result" && <section className="result-screen" style={{ backgroundImage: `linear-gradient(90deg, #11151bf5, #11151ba8), url('${currentStage.image}')` }}><div className="result-copy"><p className="eyebrow">STAGE 0{stageIndex + 1} / {currentStage.name}</p><h2>{won ? "AMAN, LANJUT!" : "COBA LAGI."}</h2><p>{won ? `${boss.name} sudah kalah. ${stageIndex === stages.length - 1 ? "Kualanamu tenang lagi." : currentFighter.name + " bisa lanjut ke tempat berikutnya."}` : `Anak buah ${boss.name} masih ramai. Coba lagi, lalu hadapi jurus ${boss.move}.`}</p><div className="result-actions"><button type="button" className="primary-button" onClick={nextFromResult}>{won ? stageIndex === 4 ? "Lihat Ending" : "Tempat Berikutnya" : "Peta Cerita"}<span>→</span></button><button type="button" className="secondary-button" onClick={() => beginFight(stageIndex)}>Ulangi Stage</button><button type="button" className="text-button" onClick={() => leaveStage("home")}>Menu utama</button></div></div><img className="result-portrait" src={won ? currentFighter.portrait : boss.image} alt={won ? currentFighter.name : boss.name} /></section>}
 
-    {screen === "ending" && <section className="ending-screen" style={{ backgroundImage: `linear-gradient(#10151bc9, #10151bf4), url('/game/stages/kualanamu.png')` }}><p className="eyebrow">LIMA TITIK / TAMAT</p><h2>Gema <em>mereda.</em></h2><p>{endings[player]}</p><div className="ending-credits"><span>KREDIT GAME</span><h3>{gameCredits.name}</h3><p>{gameCredits.role}</p><nav aria-label="Profil pembuat game">{gameCredits.links.map((link) => <a key={link.label} href={link.href} target={link.href.startsWith("mailto:") ? undefined : "_blank"} rel={link.href.startsWith("mailto:") ? undefined : "noopener noreferrer"}><strong>{link.label}</strong><small>{link.detail}</small></a>)}</nav></div><button type="button" className="primary-button" onClick={() => setScreen("home")}>Kembali ke Menu <span>→</span></button></section>}
+    {screen === "ending" && <section className="ending-screen" style={{ backgroundImage: `linear-gradient(#10151bc9, #10151bf4), url('/game/stages/kualanamu.png')` }}><p className="eyebrow">LIMA TITIK / TAMAT</p><h2>Gema <em>mereda.</em></h2><p>{endings[player]}</p><div className="ending-credits"><span>KREDIT GAME</span><h3>{gameCredits.name}</h3><p>{gameCredits.role}</p><nav aria-label="Profil pembuat game">{gameCredits.links.map((link) => <a key={link.label} href={link.href} target={link.href.startsWith("mailto:") ? undefined : "_blank"} rel={link.href.startsWith("mailto:") ? undefined : "noopener noreferrer"}><strong>{link.label}</strong><small>{link.detail}</small></a>)}</nav></div><button type="button" className="primary-button" onClick={() => leaveStage("home")}>Kembali ke Menu <span>→</span></button></section>}
     {screen === "settings" && <section className="panel-screen settings-screen"><div className="screen-head"><button type="button" className="back-button" onClick={() => setScreen("home")}>← Kembali</button><span>PENGATURAN</span><span /></div><div className="section-intro"><p className="eyebrow">KONTROL & AUDIO</p><h2>Siap <em>bertarung.</em></h2></div><div className="settings-grid"><div><h3>Suara</h3><button type="button" className="setting-row" onClick={toggleSound}><span>Musik dan SFX</span><strong>{muted ? "MATI" : "NYALA"}</strong></button><p>Musik tiap stage dan efek pukulan, tendangan, skill, serta bos dibuat secara prosedural.</p></div><div><h3>Kontrol</h3><p>WASD bergerak · J pukul · K tendang · L tahan · U skill 1 · I skill 2 · P skill 3 · O ultimate · Esc jeda.</p><h3>Kombo</h3><ul>{comboOrder.map((id) => <li key={id}><kbd>{meleeCombos[id].keys}</kbd> · {meleeCombos[id].name}</li>)}</ul><p>Pakai urutan pukul dan tendang yang sama di gamepad atau layar sentuh.</p></div></div></section>}
   </main>;
 }

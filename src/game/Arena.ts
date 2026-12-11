@@ -349,10 +349,11 @@ export class Arena extends Phaser.Scene {
     this.accumulator += Math.min(delta, 80) / 1000;
     let steps = 0;
     while (this.accumulator >= 1 / 60 && steps < 5 && !this.finished) {
-      stepBrawl(this.brawl, 1 / 60, this.options.getControls());
+      const controls = this.options.getControls();
+      stepBrawl(this.brawl, 1 / 60, controls);
       for (const event of this.brawl.events) { this.options.onEvent(event, this.options.player); this.effect(event); }
       this.frame++;
-      if (this.frame % 6 === 0 || this.brawl.events.length) this.options.onSnapshot(this.snapshot());
+      if (this.frame % 6 === 0 || this.brawl.events.length || controls.melee?.length) this.options.onSnapshot(this.snapshot());
       if (this.brawl.phase === "victory" || this.brawl.phase === "defeat") { this.finished = true; this.options.onSnapshot(this.snapshot()); this.time.delayedCall(550, () => this.options.onFinish(this.brawl.phase === "victory")); }
       this.accumulator -= 1 / 60;
       steps++;

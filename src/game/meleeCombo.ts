@@ -18,3 +18,10 @@ export function matchFinisher(previous: readonly MeleeMove[], move: MeleeMove) {
     return previous[0] === first && previous[1] === second && move === last;
   });
 }
+
+export function comboPrefixLength(recent: readonly MeleeMove[], pattern: Sequence) {
+  for (let count = Math.min(recent.length, pattern.length); count > 0; count--) {
+    if (recent.slice(-count).every((move, index) => move === pattern[index])) return count;
+  }
+  return 0;
+}
