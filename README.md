@@ -57,6 +57,16 @@ Lagu tema **Hei, Tembung!** diputar di lobi setelah interaksi pertama. Tekan **P
 
 ## Kontrol
 
+Sambung tiga serangan dengan menekan tombol berurutan. Tombol berikutnya bisa ditekan sebelum animasi sekarang selesai.
+
+| Urutan | Penutup |
+| --- | --- |
+| `J J K` | **Tendang Dorong** mendorong lawan menjauh. |
+| `J K J` | **Tinju Susulan** bikin lawan oleng lebih lama. |
+| `K J K` | **Sapu Balik** bisa mengenai beberapa musuh di depan. |
+
+Bos juga bisa menyambung kombo. Nama kombo muncul saat bos mulai menyerang. Tangkis atau menjauh sebelum serangan berikutnya.
+
 | Aksi | Keyboard | Gamepad dengan pemetaan standar |
 | --- | --- | --- |
 | Jalan kiri / kanan | `A` / `D` | Stik kiri atau D-pad kiri / kanan |

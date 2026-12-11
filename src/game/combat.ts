@@ -10,6 +10,7 @@ export type Controls = {
   guard?: boolean;
   punch?: boolean;
   kick?: boolean;
+  melee?: readonly ("punch" | "kick")[];
   special1?: boolean;
   special2?: boolean;
   special3?: boolean;

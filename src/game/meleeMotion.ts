@@ -86,3 +86,7 @@ export function crossedImpact(motion: Timeline, before: number, after: number) {
   const impact = motion.impactRemaining + TICK_TOLERANCE / TICKS_PER_SECOND;
   return before > impact && after <= impact;
 }
+
+export function canLinkMelee(motion: Timeline, remaining: number) {
+  return remaining <= Math.min(0.12, motion.impactRemaining * 0.55);
+}

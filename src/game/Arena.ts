@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import type { Controls, FighterId } from "./combat";
-import { advanceBrawl, createBrawl, stepBrawl, type BrawlEnemy, type BrawlEvent, type BrawlState } from "./brawl";
+import { advanceBrawl, clearMeleeInput, createBrawl, stepBrawl, type BrawlEnemy, type BrawlEvent, type BrawlState } from "./brawl";
+import { meleeCombos } from "./meleeCombo";
 import { bosses, fighters, stages } from "./data";
 import type { Difficulty } from "./difficulty";
 import { BOCIL_STARTLE_TIME, enemyPose } from "./enemyPose";
@@ -18,8 +19,17 @@ export type ArenaOptions = {
   player: FighterId; stageIndex: number; difficulty: Difficulty; getControls: () => Controls; isPaused: () => boolean; getContinueToken: () => number;
   onSnapshot: (state: BrawlState) => void; onEvent: (event: BrawlEvent, fighter: FighterId) => void; onFinish: (won: boolean) => void;
 };
-type EnemyView = { image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; bar: Phaser.GameObjects.Graphics };
+type EnemyView = { image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; bar: Phaser.GameObjects.Graphics; previous?: Phaser.GameObjects.Image; fade: number; strikeNumber: number };
 const ease = (t: number) => 1 - (1 - Math.min(1, t)) ** 3;
+const STRIKE_BLEND_TIME = 0.065;
+
+function copyPose(source: Phaser.GameObjects.Image, target: Phaser.GameObjects.Image) {
+  target.setTexture(source.texture.key, source.frame.name)
+    .setOrigin(source.originX, source.originY)
+    .setScale(source.scaleX, source.scaleY)
+    .setFlipX(source.flipX)
+    .setRotation(source.rotation);
+}
 
 export class Arena extends Phaser.Scene {
   private options: ArenaOptions;
@@ -28,6 +38,8 @@ export class Arena extends Phaser.Scene {
   private heroPrevious!: Phaser.GameObjects.Image;
   private heroShadow!: Phaser.GameObjects.Ellipse;
   private heroFade = 0;
+  private heroFadeDuration = 0.1;
+  private heroStrikeNumber = 0;
   private heroCrouch = 0;
   private heroGuard = 0;
   private bossWarning!: Phaser.GameObjects.Graphics;
@@ -150,7 +162,16 @@ export class Arena extends Phaser.Scene {
     const strikeX = event.kickStyle && event.facing ? event.x + event.facing * 74 : event.x;
     const effectY = event.type === "shield" ? 390 : event.kickStyle === "high" || event.kickStyle === "spin" ? 312 : 365;
     const effect = this.add.graphics().setPosition(strikeX, effectY).setDepth(12);
-    if (event.type === "shield") effect.lineStyle(5, color, 0.8).strokeEllipse(0, 0, 100, 125);
+    if (event.finisher) {
+      const reach = event.finisher === "sweep" ? 78 : 56;
+      effect.lineStyle(5, color, 0.9).strokeEllipse(0, 0, reach * 2, 28).strokeEllipse(0, 0, reach * 1.48, 17);
+      if (event.source === "hero") {
+        const label = this.add.text(Phaser.Math.Clamp(event.x, 135, 825), effectY - 69, meleeCombos[event.finisher].name, {
+          fontSize: "20px", fontFamily: "Arial Black", color: "#fff2ca", stroke: "#21232b", strokeThickness: 5,
+        }).setOrigin(0.5).setDepth(16);
+        this.tweens.add({ targets: label, y: label.y - 22, alpha: 0, delay: 210, duration: 340, onComplete: () => label.destroy() });
+      }
+    } else if (event.type === "shield") effect.lineStyle(5, color, 0.8).strokeEllipse(0, 0, 100, 125);
     else if (["hit", "ko", "guard"].includes(event.type)) {
       effect.lineStyle(5, color, 0.9).strokeCircle(0, 0, event.type === "ko" ? 37 : 23);
       for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; effect.lineBetween(Math.cos(a) * 8, Math.sin(a) * 8, Math.cos(a) * 42, Math.sin(a) * 42); }
@@ -190,16 +211,19 @@ export class Arena extends Phaser.Scene {
       : guarding ? guardFrame(this.heroGuard)
       : melee ? meleeAtlasFrame(melee, side, heroMelee(hero.id, melee, side), hero.actionTime)
       : walking ? walkFrame(hero.travelDistance) : undefined;
-    if (this.hero.texture.key !== texture) {
-      const canBlend = frame === undefined && !/-(walk|skills|punch-cycle|kick-cycle|rear-cycle|guard)$/.test(this.hero.texture.key);
-      if (canBlend) this.heroPrevious.setTexture(this.hero.texture.key);
-      this.heroFade = canBlend ? 0.1 : 0;
+    const linked = melee && hero.strikeNumber !== this.heroStrikeNumber && this.hero.texture.key.endsWith("-cycle");
+    this.heroStrikeNumber = hero.strikeNumber;
+    if (linked || this.hero.texture.key !== texture) {
+      const canBlend = linked || (frame === undefined && !/-(walk|skills|punch-cycle|kick-cycle|rear-cycle|guard)$/.test(this.hero.texture.key));
+      if (canBlend) copyPose(this.hero, this.heroPrevious);
+      this.heroFadeDuration = linked ? STRIKE_BLEND_TIME : 0.1;
+      this.heroFade = canBlend ? this.heroFadeDuration : 0;
       this.hero.setTexture(texture, frame);
     } else if (frame !== undefined && Number(this.hero.frame.name) !== frame) {
       this.hero.setFrame(frame);
     }
     this.heroFade = Math.max(0, this.heroFade - Math.min(delta, 80) / 1000);
-    const fade = this.heroFade / 0.1;
+    const fade = this.heroFade / this.heroFadeDuration;
     const tumble = down ? ease(t / 0.5) : 0;
     const bounce = down && t < 0.65 ? Math.sin(Math.min(1, t / 0.65) * Math.PI) * 22 : 0;
     const height = hero.id === "bima" ? 183 : 172;
@@ -215,23 +239,27 @@ export class Arena extends Phaser.Scene {
     this.hero.setOrigin(0.5, baseline).setScale(baseScale * (1 + landing * 0.1 + this.heroCrouch * 0.04), baseScale * (1 - landing * 0.12 - this.heroCrouch * 0.16)).setFlipX(hero.facing === -1).setPosition(x, y).setRotation(tilt);
     const fadeStrength = 0.65;
     this.hero.setAlpha((hero.invulnerableTime > 0 ? 0.7 + Math.abs(Math.sin(time * 0.035)) * 0.3 : 1) * (1 - fade * fadeStrength));
-    const previousScale = this.heroPrevious.texture.key.endsWith("-ko") ? 222 / this.heroPrevious.width : height / this.heroPrevious.height;
-    this.heroPrevious.setOrigin(0.5, 1).setScale(previousScale * (1 + landing * 0.1), previousScale * (1 - landing * 0.12)).setFlipX(hero.facing === -1).setPosition(x, y).setRotation(tilt).setAlpha(fade * fadeStrength);
+    this.heroPrevious.setPosition(x, y).setAlpha(fade * fadeStrength);
     this.heroShadow.setPosition(hero.x, 465).setScale(down ? 1.45 : 1).setAlpha(Math.max(0.16, 0.5 - hero.y / 500));
   }
 
-  private drawEnemy(enemy: BrawlEnemy, time: number) {
+  private drawEnemy(enemy: BrawlEnemy, time: number, delta: number) {
     let view = this.enemyViews.get(enemy.id);
     if (!view) {
       const image = enemy.kind === "boss"
         ? this.add.image(enemy.x, ARENA_FLOOR, "boss")
         : this.add.image(enemy.x, ARENA_FLOOR, `${enemy.kind}-moves`, 0);
-      view = { shadow: this.add.ellipse(enemy.x, 465, enemy.kind === "boss" ? 125 : 86, 14, 0x05070b, 0.5).setDepth(2), image: image.setDepth(4), bar: this.add.graphics().setDepth(8) };
+      view = {
+        shadow: this.add.ellipse(enemy.x, 465, enemy.kind === "boss" ? 125 : 86, 14, 0x05070b, 0.5).setDepth(2),
+        image: image.setDepth(4), bar: this.add.graphics().setDepth(8), fade: 0, strikeNumber: 0,
+        previous: enemy.kind === "boss" ? this.add.image(enemy.x, ARENA_FLOOR, "boss").setDepth(3.9).setAlpha(0) : undefined,
+      };
       this.enemyViews.set(enemy.id, view);
     }
-    const { image, shadow, bar } = view;
+    const { image, shadow, bar, previous } = view;
     const height = enemy.kind === "boss" ? 187 : enemy.kind === "bocil" ? 103 : 151;
     if (enemy.kind !== "bocil" && enemy.hp <= 0) {
+      previous?.setAlpha(0);
       const fall = enemyFallPose(enemy.kind, enemy.downTime, enemy.x, enemy.facing);
       const alpha = enemy.kind === "boss" ? 1 : Math.max(0.42, 1 - Math.max(0, enemy.downTime - 0.7) * 0.8);
       image.setTexture(`${enemy.kind}-fall`, fall.frame)
@@ -248,6 +276,12 @@ export class Arena extends Phaser.Scene {
     const pose = enemyPose(enemy);
     const guarding = enemy.kind === "boss" && enemy.action === "guard";
     const melee = enemy.kind === "boss" && enemy.action === "attack" && isMeleeMove(enemy.attackKind) ? enemy.attackKind : null;
+    if (previous && melee && enemy.strikeNumber !== view.strikeNumber && image.texture.key.endsWith("-cycle")) {
+      copyPose(image, previous);
+      view.fade = STRIKE_BLEND_TIME;
+    }
+    view.strikeNumber = enemy.strikeNumber;
+    view.fade = melee ? Math.max(0, view.fade - Math.min(delta, 80) / 1000) : 0;
     if (enemy.cast) image.setTexture("boss-skills", abilityFrame(enemy.cast, enemy.actionTime));
     else if (guarding) image.setTexture("boss-guard", bossGuardFrame(enemy.actionTime));
     else if (melee) {
@@ -262,7 +296,9 @@ export class Arena extends Phaser.Scene {
     image.setScale(scale * (1 - breath / 2), scale * (1 + breath)).setFlipX(enemy.facing === -1).setPosition(enemy.x + enemy.facing * thrust, ARENA_FLOOR);
     image.setRotation(enemy.action === "hurt" ? -enemy.facing * 0.13 : enemy.action === "attack" && !melee ? enemy.facing * 0.045 : 0);
     const escapeAlpha = Math.max(0, 1 - Math.max(0, enemy.actionTime - BOCIL_STARTLE_TIME) / (0.8 - BOCIL_STARTLE_TIME));
-    image.setAlpha(enemy.fleeing ? escapeAlpha : enemy.hitFlash > 0 ? 0.65 : 1);
+    const blendAlpha = 0.65 * view.fade / STRIKE_BLEND_TIME;
+    previous?.setPosition(image.x, image.y).setAlpha(blendAlpha);
+    image.setAlpha((enemy.fleeing ? escapeAlpha : enemy.hitFlash > 0 ? 0.65 : 1) * (1 - blendAlpha));
     shadow.setPosition(enemy.x, 465).setScale(1).setAlpha(enemy.fleeing ? 0.35 * escapeAlpha : 0.5);
     bar.clear();
     if (enemy.hp > 0 && !enemy.fleeing) {
@@ -277,8 +313,13 @@ export class Arena extends Phaser.Scene {
     this.bossWarning.clear();
     const boss = this.brawl.enemies.find((enemy) => enemy.kind === "boss" && enemy.hp > 0);
     const cast = boss?.cast;
-    this.bossCue.setVisible(!!cast);
-    if (!cast || !boss) return;
+    this.bossCue.setVisible(!!cast || !!boss?.meleeCombo);
+    if (!boss) return;
+    if (boss.meleeCombo) {
+      this.bossCue.setText(meleeCombos[boss.meleeCombo.name].name);
+      return;
+    }
+    if (!cast) return;
     const stage = this.options.stageIndex;
     this.bossCue.setText(bossSkills[stage][cast.move].name);
     if (cast.released) return;
@@ -292,7 +333,10 @@ export class Arena extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
-    if (this.options.isPaused()) return;
+    if (this.options.isPaused()) {
+      clearMeleeInput(this.brawl.hero);
+      return;
+    }
     const continueToken = this.options.getContinueToken();
     if (continueToken !== this.seenContinueToken) {
       this.seenContinueToken = continueToken;
@@ -315,8 +359,8 @@ export class Arena extends Phaser.Scene {
     }
     this.drawHero(time, delta);
     const ids = new Set(this.brawl.enemies.map((enemy) => enemy.id));
-    for (const [id, view] of this.enemyViews) if (!ids.has(id)) { view.image.destroy(); view.shadow.destroy(); view.bar.destroy(); this.enemyViews.delete(id); }
-    for (const enemy of this.brawl.enemies) this.drawEnemy(enemy, time);
+    for (const [id, view] of this.enemyViews) if (!ids.has(id)) { view.image.destroy(); view.previous?.destroy(); view.shadow.destroy(); view.bar.destroy(); this.enemyViews.delete(id); }
+    for (const enemy of this.brawl.enemies) this.drawEnemy(enemy, time, delta);
     this.drawBossWarning();
   }
 }

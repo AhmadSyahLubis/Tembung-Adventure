@@ -275,6 +275,11 @@ export class GameAudio {
     if (event.type !== "attack") return;
     const move = event.move;
     const boss = event.kind === "boss";
+    if (event.finisher) {
+      const sweep = event.finisher === "sweep";
+      this.noise(sweep ? 0.22 : 0.12, 0.18, sweep ? 2350 : 1500, undefined, this.master, "bandpass", 520);
+      this.tone(event.finisher === "stagger" ? 148 : 103, 0.19, 0.076, "triangle", 43);
+    }
     if (isAbility(move)) {
       const element = event.source === "hero" ? fighterSound[fighter] : stageSound[this.stage ?? 0];
       const start = this.context?.currentTime;
