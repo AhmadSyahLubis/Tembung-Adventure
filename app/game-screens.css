@@ -385,6 +385,8 @@
 
 .arena-controls .touch-dpad,
 .arena-controls .touch-attacks { display: none; }
+.right-action-pad { display: contents; }
+.skill-arc-tag { display: none; }
 
 .skill-bar {
   width: min(100%, 640px);
@@ -463,7 +465,7 @@
   background: #ffffff2b;
 }
 
-.skill-track span { display: block; height: 100%; background: var(--skill-tone); }
+.skill-track span { display: block; width: var(--skill-charge); height: 100%; background: var(--skill-tone); }
 .skill-announcement {
   position: absolute;
   width: 1px;
@@ -532,20 +534,17 @@
 
   .arena-controls {
     bottom: 6px;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "move skills attacks";
-    align-items: end;
-    column-gap: 8px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
   }
 
-  .arena-controls .touch-dpad,
-  .arena-controls .touch-attacks {
+  .arena-controls .touch-dpad {
     display: grid;
     gap: 4px;
   }
 
   .touch-dpad {
-    grid-area: move;
     --dpad-size: clamp(44px, 6vw, 50px);
     grid-template-columns: repeat(3, var(--dpad-size));
     grid-template-rows: repeat(3, var(--dpad-size));
@@ -559,17 +558,88 @@
   .touch-dpad [data-control="right"] { grid-area: right; border-radius: 4px 9px 9px 4px; }
   .touch-dpad [data-control="down"] { grid-area: down; border-radius: 4px 4px 9px 9px; }
 
-  .touch-attacks {
-    grid-area: attacks;
-    grid-template-columns: repeat(2, minmax(48px, auto));
-    grid-template-areas: "guard guard" "punch kick";
+  .right-action-pad {
+    --safe-width: calc(100dvw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    --safe-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    --pad-unit: clamp(.76px, min(calc((var(--safe-width) - 176px) / 218), calc((var(--safe-height) - 114px) / 192)), 1px);
+    position: relative;
+    display: block;
+    flex: none;
+    width: calc(218 * var(--pad-unit));
+    height: calc(192 * var(--pad-unit));
   }
 
-  .touch-attacks [data-control="guard"] { grid-area: guard; justify-self: center; }
-  .touch-attacks [data-control="punch"] { grid-area: punch; }
-  .touch-attacks [data-control="kick"] { grid-area: kick; }
-  .skill-bar { grid-area: skills; }
-  .skill-card kbd { display: none; }
+  .right-action-pad .touch-attacks,
+  .right-action-pad .skill-bar { display: contents; }
+
+  .right-action-pad button {
+    position: absolute;
+    right: calc(var(--pad-right) * var(--pad-unit));
+    bottom: calc(var(--pad-bottom) * var(--pad-unit));
+    width: calc(var(--pad-width) * var(--pad-unit));
+    height: calc(var(--pad-height) * var(--pad-unit));
+  }
+
+  .right-action-pad [data-control="guard"] { --pad-right: 34; --pad-bottom: 62; --pad-width: 78; --pad-height: 44; }
+  .right-action-pad [data-control="punch"] { --pad-right: 78; --pad-bottom: 2; --pad-width: 66; --pad-height: 52; }
+  .right-action-pad [data-control="kick"] { --pad-right: 2; --pad-bottom: 2; --pad-width: 68; --pad-height: 52; }
+
+  .right-action-pad [data-move="special1"] { --pad-right: 154; --pad-bottom: 4; }
+  .right-action-pad [data-move="special2"] { --pad-right: 124; --pad-bottom: 68; }
+  .right-action-pad [data-move="special3"] { --pad-right: 74; --pad-bottom: 120; }
+  .right-action-pad [data-move="ultimate"] { --pad-right: 4; --pad-bottom: 126; --pad-width: 62; --pad-height: 62; }
+
+  .right-action-pad .skill-bar .skill-card {
+    --pad-width: 58;
+    --pad-height: 58;
+    --skill-face: #131820;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    min-height: 0;
+    padding: calc(6 * var(--pad-unit));
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    text-align: center;
+    line-height: 1.05;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .right-action-pad .skill-bar [data-move="ultimate"] { --pad-width: 62; --pad-height: 62; }
+  .right-action-pad .skill-card[data-ready="true"] { --skill-face: #1b232e; }
+  .right-action-pad .skill-card[data-ready="true"]:active { --skill-face: #ffd08d; color: #17120e; }
+
+  .right-action-pad .skill-card::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(closest-side, var(--skill-face) calc(100% - 2.5px), transparent 100%),
+      conic-gradient(var(--skill-tone) var(--skill-charge), #687280 0);
+  }
+
+  .right-action-pad .skill-card-meta,
+  .right-action-pad .skill-track,
+  .right-action-pad .skill-card[data-ready="true"] .skill-status { display: none; }
+  .skill-arc-tag { display: block; color: var(--skill-tone); font-size: .62rem; font-weight: 900; }
+  .skill-card:active .skill-arc-tag { color: inherit; }
+
+  .right-action-pad .skill-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: .59rem;
+  }
+
+  .right-action-pad .skill-status { order: 1; font-size: .64rem; }
+  .right-action-pad .skill-card[data-ready="false"] .skill-name { order: 2; -webkit-line-clamp: 1; }
 
   .touch-dpad button,
   .touch-attacks button {
@@ -599,7 +669,7 @@
   [data-control="left"] .dpad-arrow { rotate: -90deg; }
   [data-control="right"] .dpad-arrow { rotate: 90deg; }
   [data-control="down"] .dpad-arrow { rotate: 180deg; }
-  .touch-attacks button { border-radius: 22px; }
+  .right-action-pad .touch-attacks button { min-width: 0; min-height: 0; border-radius: 26px; }
   .touch-attacks [data-control="punch"] { border-color: #f4b373; }
   .touch-attacks [data-control="kick"] { border-color: #f18a72; }
   .touch-dpad button:active,
@@ -642,7 +712,6 @@
   }
 
   .touch-dpad { --dpad-size: 44px; }
-  .skill-card { min-height: 54px; padding-block: 5px 8px; gap: 3px; }
 }
 
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (min-width: 740px) {
@@ -675,15 +744,9 @@
     position: relative;
     inset: auto;
     margin: 10px clamp(8px, 3vw, 26px) 0;
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas: "skills skills" "move attacks";
-    align-items: center;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 6px;
   }
-
-  .touch-dpad { justify-self: start; }
-  .touch-attacks { justify-self: end; }
-  .touch-attacks button { min-height: 50px; min-width: 56px; }
 }
 
 .fight-screen[data-fullscreen="true"] {
@@ -723,53 +786,4 @@
   .fight-screen[data-fullscreen="true"] .arena-controls {
     bottom: max(6px, env(safe-area-inset-bottom));
   }
-}
-
-.combo-guide {
-  width: max-content;
-  max-width: 100%;
-  margin-top: 7px;
-  padding: 6px 8px;
-  border: 1px solid #ab9f895e;
-  color: #fff4de;
-  background: #141a22f2;
-  font-size: 0.75rem;
-  text-shadow: none;
-}
-
-.combo-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-  margin-bottom: 4px;
-}
-
-.combo-heading span { color: #dbcec0; font-size: .67rem; }
-.combo-guide ul { display: grid; grid-template-columns: auto 1fr; gap: 3px 7px; margin: 0; padding: 0; list-style: none; }
-.combo-guide li { display: grid; grid-template-columns: subgrid; grid-column: span 2; align-items: center; }
-.combo-sequence { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
-
-.combo-sequence kbd {
-  display: grid;
-  min-width: 18px;
-  min-height: 16px;
-  padding: 0 2px;
-  place-items: center;
-  border: 1px solid #7c8390;
-  background: #262e3a;
-  font: 700 0.7rem/1 Arial, sans-serif;
-}
-
-.combo-sequence kbd[data-filled="true"] { border-color: #ffc175; color: #191008; background: #ffc175; }
-.combo-guide li[data-completed="true"], .combo-confirmation { color: #ffc175; font-weight: 800; }
-.combo-confirmation:not(:empty) { margin-top: 5px; }
-.combo-touch { display: none; }
-
-@media (pointer: coarse), (max-width: 540px) and (orientation: portrait) {
-  .combo-guide { margin-top: 4px; padding: 4px 5px; font-size: clamp(.58rem, 1.6vw, .72rem); }
-  .combo-guide ul { column-gap: 5px; }
-  .combo-sequence kbd { min-height: 14px; min-width: 0; font-size: clamp(.53rem, 1.4vw, .64rem); }
-  .combo-keyboard { display: none; }
-  .combo-touch { display: inline; }
 }

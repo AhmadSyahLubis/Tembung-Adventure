@@ -44,7 +44,7 @@ Progres disimpan **per jagoan** di browser yang kamu pakai. Gunakan browser dan 
 | [Pajak Gambir](public/game/stages/pajak-gambir.png) | **Damar Peti** | Hantaman petinya masih bisa mengurangi sedikit HP saat ditangkis. |
 | [Kualanamu](public/game/stages/kualanamu.png) | **Arga Gema** | Gelombang suara bisa memberi serangan susulan. |
 
-Lagu tema **Hei, Tembung!** diputar di lobi setelah interaksi pertama. Tekan **Putar lagu** di beranda jika lagu belum terdengar. Tiap stage punya musik sendiri, dan bunyi jurus mengikuti elemennya. Latar Kualanamu mengambil suasana jalan menuju bandara dari arah Batang Kuis. [Lirik lagu lobi](assets/hei-tembung.md)
+Lagu tema **Hei, Tembung!** diputar di lobi setelah interaksi pertama. Tekan **Putar lagu** di beranda jika lagu belum terdengar. Tiap stage punya musik sendiri, dan bunyi jurus mengikuti elemennya. Web memakai file musik arena dan efek suara yang sama dengan versi Flutter. Latar Kualanamu mengambil suasana jalan menuju bandara dari arah Batang Kuis. [Lirik lagu lobi](assets/hei-tembung.md)
 
 ## Tingkat kesulitan
 
@@ -65,7 +65,7 @@ Sambung tiga serangan dengan menekan tombol berurutan. Tombol berikutnya bisa di
 | `J K J` | **Tinju Susulan** bikin lawan oleng lebih lama. |
 | `K J K` | **Sapu Balik** bisa mengenai beberapa musuh di depan. |
 
-Bos juga bisa menyambung kombo. Nama kombo muncul saat bos mulai menyerang. Tangkis atau menjauh sebelum serangan berikutnya.
+Tangkis atau menjauh saat bos mulai menyambung serangan.
 
 | Aksi | Keyboard | Gamepad dengan pemetaan standar |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ Bos juga bisa menyambung kombo. Nama kombo muncul saat bos mulai menyerang. Tang
 | Ultimate | `O` | RB (R1) |
 | Jeda | `Esc` | Tombol **Jeda** di layar |
 
-Di HP, putar layar ke **landscape** saat diminta. Kalau layar kembali tegak saat bertarung, permainan dijeda sampai layar mendatar lagi. Pakai D-pad di kiri dan tombol pukul, tendang, serta tahan di kanan. Ketuk kartu jurus langsung untuk memakainya. Tekan **Layar penuh** supaya arena mengisi layar. Pada browser yang membatasi fullscreen, arena mengisi ruang halaman yang tersedia. Musik mulai setelah interaksi pertama dan bisa diatur lewat tombol **Suara**.
+Di HP, putar layar ke **landscape** saat diminta. Kalau layar kembali tegak saat bertarung, permainan dijeda sampai layar mendatar lagi. Pakai D-pad di kiri dan tombol pukul, tendang, serta tahan di kanan. Ketuk S1, S2, S3, atau ULT di busur tombol kanan untuk memakai jurus. Tekan **Layar penuh** supaya arena mengisi layar. Pada browser yang membatasi fullscreen, arena mengisi ruang halaman yang tersedia. Musik mulai setelah interaksi pertama dan bisa diatur lewat tombol **Suara**.
 
 ![Cuplikan Fatih di arena Simpang Beo pada layar HP mendatar, dengan D-pad di kiri dan kartu jurus di bawah](docs/media/gameplay-hp.jpg)
 

@@ -289,10 +289,23 @@ describe("story brawl", () => {
 
   it("returns to a standing stance when the down control is released", () => {
     const state = createBrawl("raka", 0);
-    stepBrawl(state, 1 / 60, { move: 0, crouch: true });
+    for (let tick = 0; tick < 15; tick++) stepBrawl(state, 1 / 60, { move: 0, crouch: true });
     expect(state.hero.action).toBe("crouch");
+    expect(state.hero.crouchProgress).toBe(1);
     stepBrawl(state, 1 / 60, { move: 0 });
     expect(state.hero.action).toBe("idle");
+    expect(state.hero.crouchProgress).toBeGreaterThan(0);
+    expect(state.hero.crouchProgress).toBeLessThan(1);
+    for (let tick = 0; tick < 15; tick++) stepBrawl(state, 1 / 60, { move: 0 });
+    expect(state.hero.crouchProgress).toBe(0);
+  });
+
+  it("interrupts crouch recovery when a jump starts", () => {
+    const state = createBrawl("raka", 0);
+    stepBrawl(state, 0.2, { move: 0, crouch: true });
+    stepBrawl(state, 1 / 60, { move: 0, jump: true, crouch: true });
+    expect(state.hero.action).toBe("jump");
+    expect(state.hero.crouchProgress).toBe(0);
   });
 
   it("lands a knocked out preman once and leaves the body on the floor before dialogue", () => {

@@ -1,7 +1,6 @@
 import * as Phaser from "phaser";
 import type { Controls, FighterId } from "./combat";
 import { advanceBrawl, clearMeleeInput, createBrawl, stepBrawl, type BrawlEnemy, type BrawlEvent, type BrawlState } from "./brawl";
-import { meleeCombos } from "./meleeCombo";
 import { bosses, fighters, stages } from "./data";
 import type { Difficulty } from "./difficulty";
 import { BOCIL_STARTLE_TIME, enemyPose } from "./enemyPose";
@@ -15,6 +14,7 @@ import { ARENA_FLOOR, ARENA_HEIGHT, ARENA_WIDTH, arenaViewport } from "./arenaVi
 import { EFFECT_BASELINE, EFFECT_CELL_SIZE, abilityEffect } from "./abilityEffects";
 import { ENEMY_FALL_ART_HEIGHT, ENEMY_FALL_BASELINE, ENEMY_FALL_CELL_SIZE, bossDefeatArt, enemyFallPose } from "./enemyDefeat";
 import { HERO_FALL_ART_HEIGHT, HERO_FALL_BASELINE, HERO_FALL_CELL_HEIGHT, HERO_FALL_CELL_WIDTH, heroFallPose } from "./heroDefeat";
+import { CROUCH_ART_HEIGHT, CROUCH_BASELINE, CROUCH_CELL_SIZE, crouchFrame } from "./crouchAnimation";
 
 export type ArenaOptions = {
   player: FighterId; stageIndex: number; difficulty: Difficulty; getControls: () => Controls; isPaused: () => boolean; getContinueToken: () => number;
@@ -40,7 +40,6 @@ export class Arena extends Phaser.Scene {
   private heroFade = 0;
   private heroFadeDuration = 0.1;
   private heroStrikeNumber = 0;
-  private heroCrouch = 0;
   private heroGuard = 0;
   private bossWarning!: Phaser.GameObjects.Graphics;
   private bossCue!: Phaser.GameObjects.Text;
@@ -75,6 +74,7 @@ export class Arena extends Phaser.Scene {
     this.load.image(`${id}-idle`, fighters[id].portrait);
     this.load.spritesheet(`${id}-skills`, `/game/fighters/skills/${fighterAssetId(id)}.png`, skillCell);
     this.load.spritesheet(`${id}-guard`, `/game/fighters/guard/${fighterAssetId(id)}.png`, guardCell);
+    this.load.spritesheet(`${id}-crouch`, `/game/fighters/crouch/${fighterAssetId(id)}.webp`, { frameWidth: CROUCH_CELL_SIZE, frameHeight: CROUCH_CELL_SIZE });
     this.load.spritesheet(`${id}-walk`, `/game/fighters/walk/${fighterAssetId(id)}.png`, { frameWidth: WALK_FRAME_SIZE, frameHeight: WALK_FRAME_SIZE });
     const meleeCell = { frameWidth: MELEE_CELL_SIZE, frameHeight: MELEE_CELL_SIZE };
     for (const move of ["punch", "kick"] as const) {
@@ -166,12 +166,6 @@ export class Arena extends Phaser.Scene {
     if (event.finisher) {
       const reach = event.finisher === "sweep" ? 78 : 56;
       effect.lineStyle(5, color, 0.9).strokeEllipse(0, 0, reach * 2, 28).strokeEllipse(0, 0, reach * 1.48, 17);
-      if (event.source === "hero") {
-        const label = this.add.text(Phaser.Math.Clamp(event.x, 135, 825), effectY - 69, meleeCombos[event.finisher].name, {
-          fontSize: "20px", fontFamily: "Arial Black", color: "#fff2ca", stroke: "#21232b", strokeThickness: 5,
-        }).setOrigin(0.5).setDepth(16);
-        this.tweens.add({ targets: label, y: label.y - 22, alpha: 0, delay: 210, duration: 340, onComplete: () => label.destroy() });
-      }
     } else if (event.type === "shield") effect.lineStyle(5, color, 0.8).strokeEllipse(0, 0, 100, 125);
     else if (["hit", "ko", "guard"].includes(event.type)) {
       effect.lineStyle(5, color, 0.9).strokeCircle(0, 0, event.type === "ko" ? 37 : 23);
@@ -211,22 +205,24 @@ export class Arena extends Phaser.Scene {
       return;
     }
     const pose = poseForMotion(hero.action, hero.y, hero.id);
-    const walking = pose === "walk";
+    const crouching = hero.crouchProgress > 0.000001 && (hero.action === "crouch" || hero.action === "idle" || hero.action === "walk");
+    const walking = !crouching && pose === "walk";
     const melee = isMeleeMove(hero.action) ? hero.action : null;
     const guardStep = Math.min(delta, 80) / (1000 * GUARD_TRANSITION);
     this.heroGuard = Phaser.Math.Clamp(this.heroGuard + (hero.guarding ? guardStep : -guardStep), 0, 1);
-    const guarding = (hero.action === "guard" || hero.action === "idle") && this.heroGuard > 0;
+    const guarding = !crouching && (hero.action === "guard" || hero.action === "idle") && this.heroGuard > 0;
     const cast = hero.action === hero.cast?.move ? hero.cast : undefined;
     const side = melee ? hero.meleeSides[melee] : "lead";
-    const texture = `${hero.id}-${cast ? "skills" : guarding ? "guard" : melee ? `${side === "rear" ? side : melee}-cycle` : pose}`;
+    const texture = `${hero.id}-${cast ? "skills" : guarding ? "guard" : melee ? `${side === "rear" ? side : melee}-cycle` : crouching ? "crouch" : pose}`;
     const frame = cast ? abilityFrame(cast, hero.actionTime)
       : guarding ? guardFrame(this.heroGuard)
       : melee ? meleeAtlasFrame(melee, side, heroMelee(hero.id, melee, side), hero.actionTime)
+      : crouching ? crouchFrame(hero.crouchProgress)
       : walking ? walkFrame(hero.travelDistance) : undefined;
     const linked = melee && hero.strikeNumber !== this.heroStrikeNumber && this.hero.texture.key.endsWith("-cycle");
     this.heroStrikeNumber = hero.strikeNumber;
     if (linked || this.hero.texture.key !== texture) {
-      const canBlend = linked || (frame === undefined && !/-(walk|skills|punch-cycle|kick-cycle|rear-cycle|guard)$/.test(this.hero.texture.key));
+      const canBlend = linked || (frame === undefined && !/-(walk|skills|punch-cycle|kick-cycle|rear-cycle|guard|crouch)$/.test(this.hero.texture.key));
       if (canBlend) copyPose(this.hero, this.heroPrevious);
       this.heroFadeDuration = linked ? STRIKE_BLEND_TIME : 0.1;
       this.heroFade = canBlend ? this.heroFadeDuration : 0;
@@ -236,15 +232,13 @@ export class Arena extends Phaser.Scene {
     }
     this.heroFade = Math.max(0, this.heroFade - Math.min(delta, 80) / 1000);
     const fade = this.heroFade / this.heroFadeDuration;
-    const landing = walking ? 0 : hero.landingTime / 0.16;
-    const crouch = hero.action === "crouch" ? 1 : 0;
-    this.heroCrouch = Phaser.Math.Linear(this.heroCrouch, crouch, Math.min(1, delta / 65));
-    const artHeight = cast ? ABILITY_ART_HEIGHT : guarding ? GUARD_ART_HEIGHT : melee ? MELEE_ART_HEIGHT : this.hero.height;
-    const baseline = guarding ? GUARD_BASELINE / GUARD_CELL_SIZE : melee ? MELEE_BASELINE / MELEE_CELL_SIZE : frame !== undefined ? WALK_BASELINE / WALK_FRAME_SIZE : 1;
+    const landing = walking || crouching ? 0 : hero.landingTime / 0.16;
+    const artHeight = cast ? ABILITY_ART_HEIGHT : guarding ? GUARD_ART_HEIGHT : melee ? MELEE_ART_HEIGHT : crouching ? CROUCH_ART_HEIGHT : this.hero.height;
+    const baseline = guarding ? GUARD_BASELINE / GUARD_CELL_SIZE : melee ? MELEE_BASELINE / MELEE_CELL_SIZE : crouching ? CROUCH_BASELINE / CROUCH_CELL_SIZE : frame !== undefined ? WALK_BASELINE / WALK_FRAME_SIZE : 1;
     const baseScale = height / artHeight;
     const y = ARENA_FLOOR - hero.y;
     const tilt = hero.y > 0 ? hero.facing * Math.max(-0.08, Math.min(0.08, hero.vy / 5000)) : hero.action === "hurt" ? -hero.facing * 0.1 : 0;
-    this.hero.setOrigin(0.5, baseline).setScale(baseScale * (1 + landing * 0.1 + this.heroCrouch * 0.04), baseScale * (1 - landing * 0.12 - this.heroCrouch * 0.16)).setFlipX(hero.facing === -1).setPosition(hero.x, y).setRotation(tilt);
+    this.hero.setOrigin(0.5, baseline).setScale(baseScale * (1 + landing * 0.1), baseScale * (1 - landing * 0.12)).setFlipX(hero.facing === -1).setPosition(hero.x, y).setRotation(tilt);
     const fadeStrength = 0.65;
     this.hero.setAlpha((hero.invulnerableTime > 0 ? 0.7 + Math.abs(Math.sin(time * 0.035)) * 0.3 : 1) * (1 - fade * fadeStrength));
     this.heroPrevious.setPosition(hero.x, y).setAlpha(fade * fadeStrength);
@@ -321,12 +315,7 @@ export class Arena extends Phaser.Scene {
     this.bossWarning.clear();
     const boss = this.brawl.enemies.find((enemy) => enemy.kind === "boss" && enemy.hp > 0);
     const cast = boss?.cast;
-    this.bossCue.setVisible(!!cast || !!boss?.meleeCombo);
-    if (!boss) return;
-    if (boss.meleeCombo) {
-      this.bossCue.setText(meleeCombos[boss.meleeCombo.name].name);
-      return;
-    }
+    this.bossCue.setVisible(!!cast);
     if (!cast) return;
     const stage = this.options.stageIndex;
     this.bossCue.setText(bossSkills[stage][cast.move].name);

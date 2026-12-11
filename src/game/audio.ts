@@ -9,6 +9,23 @@ const lobbySongUrl = "/game/audio/hei-tembung.mp3?v=2";
 const musicFadeTime = 0.42;
 export type LobbyPlayback = "idle" | "loading" | "playing" | "unavailable";
 
+export function fightSoundNames(event: BrawlEvent, fighter: FighterId, stage: number): string[] {
+  if (event.type === "shield" || event.type === "dash") return [];
+  if (event.type === "land") return [`land_${event.kind === "boss" || event.kind === "preman" ? event.kind : "hero"}`];
+  if (event.type === "charge") return [event.move === "ultimate" ? "charge_ultimate" : "charge_skill"];
+  if (event.type !== "attack") return [event.type];
+
+  const cues = event.finisher ? [`finisher_${event.finisher}`] : [];
+  const role = event.kind === "boss" ? "boss" : "hero";
+  if (isAbility(event.move)) {
+    const variant = event.source === "hero" ? fighterSound[fighter] : `boss_${stageSound[stage]}`;
+    cues.push(`elem_${variant}_${event.move}`);
+  } else if (event.move === "punch" || event.attackKind === "punch") cues.push(`punch_${role}`);
+  else if (event.move === "kick" || event.attackKind === "kick") cues.push(`kick_${event.kickStyle ?? "front"}_${role}`);
+  else cues.push(event.kind === "bocil" ? "attack_bocil" : "attack_preman_special");
+  return cues;
+}
+
 export class GameAudio {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -24,8 +41,11 @@ export class GameAudio {
   private noiseBuffer: AudioBuffer | null = null;
   private lobbyBuffer: AudioBuffer | null = null;
   private lobbyLoad: AbortController | null = null;
-  private lobbySource: AudioBufferSourceNode | null = null;
+  private musicSource: AudioBufferSourceNode | null = null;
   private lobbyFailed = false;
+  private loadingStageTrack = false;
+  private samplesAbort = new AbortController();
+  private readonly samples = new Map<string, Promise<AudioBuffer | null>>();
 
   constructor(private readonly onLobbyPlayback: (status: LobbyPlayback) => void) {}
 
@@ -82,7 +102,7 @@ export class GameAudio {
   private reportLobbyPlayback() {
     let status: LobbyPlayback = "idle";
     if (this.playLobbySong && !this.muted) {
-      if (this.lobbySource && this.context?.state === "running") status = "playing";
+      if (this.musicSource && this.context?.state === "running") status = "playing";
       else if (this.lobbyLoad) status = "loading";
       else if (this.lobbyFailed) status = "unavailable";
     }
@@ -127,28 +147,60 @@ export class GameAudio {
       this.fade(previous, 0);
       window.setTimeout(() => previous.disconnect(), musicFadeTime * 1000);
     }
-    this.lobbySource?.stop(context.currentTime + musicFadeTime);
-    this.lobbySource = null;
+    this.musicSource?.stop(context.currentTime + musicFadeTime);
+    this.musicSource = null;
+    this.loadingStageTrack = false;
     this.phrase = context.createGain();
     this.phrase.gain.value = 0;
     this.phrase.connect(this.music);
     this.fade(this.phrase, 1);
     if (this.playLobbySong) {
       if (this.lobbyBuffer) {
-        const source = context.createBufferSource();
-        source.buffer = this.lobbyBuffer;
-        source.loop = true;
-        source.connect(this.phrase);
-        source.start();
-        this.lobbySource = source;
+        this.playTrack(context, this.lobbyBuffer, this.phrase);
         this.reportLobbyPlayback();
         return;
       }
       void this.loadLobbySong(context);
+    } else if (this.stage !== null) {
+      this.loadingStageTrack = true;
+      void this.loadStageTrack(context, this.phrase, this.stage);
     }
     this.nextNote = context.currentTime + 0.04;
     this.step = 0;
     this.reportLobbyPlayback();
+  }
+
+  private loadSample(context: AudioContext, path: string) {
+    const existing = this.samples.get(path);
+    if (existing) return existing;
+    const load = fetch(`/game/audio/${path}.wav`, { signal: this.samplesAbort.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Audio returned ${response.status}`);
+        return response.arrayBuffer();
+      })
+      .then((bytes) => context.decodeAudioData(bytes))
+      .catch(() => {
+        if (this.samples.get(path) === load) this.samples.delete(path);
+        return null;
+      });
+    this.samples.set(path, load);
+    return load;
+  }
+
+  private playTrack(context: AudioContext, buffer: AudioBuffer, output: GainNode) {
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(output);
+    source.start();
+    this.musicSource = source;
+  }
+
+  private async loadStageTrack(context: AudioContext, output: GainNode, stage: number) {
+    const buffer = await this.loadSample(context, `bgm/stage_${stage}`);
+    if (this.context !== context || this.phrase !== output) return;
+    this.loadingStageTrack = false;
+    if (buffer) this.playTrack(context, buffer, output);
   }
 
   stop() {
@@ -157,7 +209,11 @@ export class GameAudio {
     this.lobbyLoad?.abort();
     this.lobbyLoad = null;
     this.lobbyBuffer = null;
-    this.lobbySource = null;
+    this.musicSource = null;
+    this.loadingStageTrack = false;
+    this.samplesAbort.abort();
+    this.samplesAbort = new AbortController();
+    this.samples.clear();
     this.lobbyFailed = false;
     if (this.context) {
       this.context.onstatechange = null;
@@ -210,7 +266,7 @@ export class GameAudio {
   private scheduleMusic() {
     const context = this.context;
     const output = this.phrase;
-    if (context?.state !== "running" || !output || this.lobbySource) return;
+    if (context?.state !== "running" || !output || this.musicSource || this.loadingStageTrack || (this.stage === null && !this.playLobbySong)) return;
     const track = this.stage === null ? lobbyMusic : stageMusic[this.stage];
     const interval = 60 / track.bpm / 4;
     if (this.nextNote < context.currentTime) {
@@ -252,6 +308,29 @@ export class GameAudio {
   }
 
   play(event: BrawlEvent, fighter: FighterId) {
+    const context = this.context;
+    const output = this.master;
+    const stage = this.stage;
+    if (!context || !output || this.muted) return;
+    const cues = fightSoundNames(event, fighter, stage ?? 0);
+    if (!cues.length) return;
+    void Promise.all(cues.map((cue) => this.loadSample(context, `sfx/${cue}`))).then((buffers) => {
+      if (this.context !== context || this.stage !== stage || this.muted) return;
+      if (buffers.some((buffer) => !buffer)) {
+        this.playSynthesized(event, fighter);
+        return;
+      }
+      for (const buffer of buffers) {
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(output);
+        source.onended = () => source.disconnect();
+        source.start();
+      }
+    });
+  }
+
+  private playSynthesized(event: BrawlEvent, fighter: FighterId) {
     if (this.muted) return;
     if (event.type === "jump") this.tone(190, 0.1, 0.035, "triangle", 290);
     if (event.type === "land") {
