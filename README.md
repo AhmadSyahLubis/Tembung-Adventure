@@ -16,7 +16,7 @@ Tembung Adventure adalah game aksi 2D pixel art untuk satu pemain. Arenanya teri
 
 Pukul, tendang, dan pakai jurus saat kartunya bertanda **Siap**. Serangan yang mengenai preman atau bos mengisi meter ultimate. Saat tanah diberi tanda, bos sedang menyiapkan jurus. Menjauh dari area itu atau bersiap menangkis. Kalau bos sedang menahan serangan dari depan, tunggu tangannya turun atau tembus dengan ultimate.
 
-Ahmad dan Guntur Kabel punya tendangan tinggi. Fatih dan Bang Peluit memutar badan sebelum melepas tendangan. Arah serangan terkunci sejak ancang-ancang, jadi ada waktu buat mundur atau menangkis tendangan bos.
+Pukulan dan tendangan bergantian antara tangan atau kaki depan dan belakang. Ahmad dan Guntur Kabel punya tendangan tinggi. Fatih dan Bang Peluit memutar badan pada salah satu tendangannya. Arah serangan terkunci sejak ancang-ancang, jadi ada waktu buat mundur atau menangkis tendangan bos.
 
 Progres disimpan **per jagoan** di browser yang kamu pakai. Gunakan browser dan profil yang sama untuk melanjutkan petualangan.
 

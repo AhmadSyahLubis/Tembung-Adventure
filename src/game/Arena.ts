@@ -7,7 +7,7 @@ import { BOCIL_STARTLE_TIME, enemyPose } from "./enemyPose";
 import { fighterAssetId, poseAsset } from "./FighterView";
 import { poseForMotion } from "./spritePose";
 import { WALK_BASELINE, WALK_FRAME_SIZE, walkFrame } from "./walkCycle";
-import { MELEE_ART_HEIGHT, MELEE_BASELINE, MELEE_CELL_SIZE, bossMelee, heroMelee, isMeleeMove, meleeFrame } from "./meleeMotion";
+import { MELEE_ART_HEIGHT, MELEE_BASELINE, MELEE_CELL_SIZE, MELEE_REAR_CELL_WIDTH, bossMelee, heroMelee, isMeleeMove, meleeAtlasFrame } from "./meleeMotion";
 import { GUARD_ART_HEIGHT, GUARD_BASELINE, GUARD_CELL_SIZE, GUARD_TRANSITION, bossGuardFrame, guardFrame } from "./guardAnimation";
 import { ABILITY_ART_HEIGHT, abilityFrame, bossSkills, isAbility } from "./abilities";
 import { ARENA_FLOOR, ARENA_HEIGHT, ARENA_WIDTH, arenaViewport } from "./arenaViewport";
@@ -69,6 +69,9 @@ export class Arena extends Phaser.Scene {
       this.load.spritesheet(`${id}-${move}-cycle`, `/game/fighters/melee/${fighterAssetId(id)}-${move}.webp`, meleeCell);
       this.load.spritesheet(`boss-${move}-cycle`, `/game/enemies/melee/${stage.enemyCrew}-${move}.webp`, meleeCell);
     }
+    const rearCell = { frameWidth: MELEE_REAR_CELL_WIDTH, frameHeight: MELEE_CELL_SIZE };
+    this.load.spritesheet(`${id}-rear-cycle`, `/game/fighters/melee/${fighterAssetId(id)}-rear.webp`, rearCell);
+    this.load.spritesheet("boss-rear-cycle", `/game/enemies/melee/${stage.enemyCrew}-rear.webp`, rearCell);
     for (const pose of ["jump", "ko"] as const) this.load.image(`${id}-${pose}`, poseAsset(id, pose));
   }
 
@@ -181,10 +184,14 @@ export class Arena extends Phaser.Scene {
     this.heroGuard = Phaser.Math.Clamp(this.heroGuard + (hero.guarding && !down ? guardStep : -guardStep), 0, 1);
     const guarding = !down && (hero.action === "guard" || hero.action === "idle") && this.heroGuard > 0;
     const cast = !down && hero.action === hero.cast?.move ? hero.cast : undefined;
-    const texture = `${hero.id}-${cast ? "skills" : guarding ? "guard" : melee ? `${melee}-cycle` : pose}`;
-    const frame = cast ? abilityFrame(cast, hero.actionTime) : guarding ? guardFrame(this.heroGuard) : melee ? meleeFrame(heroMelee(hero.id, melee), hero.actionTime) : walking ? walkFrame(hero.travelDistance) : undefined;
+    const side = melee ? hero.meleeSides[melee] : "lead";
+    const texture = `${hero.id}-${cast ? "skills" : guarding ? "guard" : melee ? `${side === "rear" ? side : melee}-cycle` : pose}`;
+    const frame = cast ? abilityFrame(cast, hero.actionTime)
+      : guarding ? guardFrame(this.heroGuard)
+      : melee ? meleeAtlasFrame(melee, side, heroMelee(hero.id, melee, side), hero.actionTime)
+      : walking ? walkFrame(hero.travelDistance) : undefined;
     if (this.hero.texture.key !== texture) {
-      const canBlend = frame === undefined && !/-(walk|skills|punch-cycle|kick-cycle|guard)$/.test(this.hero.texture.key);
+      const canBlend = frame === undefined && !/-(walk|skills|punch-cycle|kick-cycle|rear-cycle|guard)$/.test(this.hero.texture.key);
       if (canBlend) this.heroPrevious.setTexture(this.hero.texture.key);
       this.heroFade = canBlend ? 0.1 : 0;
       this.hero.setTexture(texture, frame);
@@ -243,8 +250,10 @@ export class Arena extends Phaser.Scene {
     const melee = enemy.kind === "boss" && enemy.action === "attack" && isMeleeMove(enemy.attackKind) ? enemy.attackKind : null;
     if (enemy.cast) image.setTexture("boss-skills", abilityFrame(enemy.cast, enemy.actionTime));
     else if (guarding) image.setTexture("boss-guard", bossGuardFrame(enemy.actionTime));
-    else if (melee) image.setTexture(`boss-${melee}-cycle`, meleeFrame(bossMelee(this.options.stageIndex, melee), enemy.actionTime));
-    else if (pose.atlas) image.setTexture(`${enemy.kind}-moves`, pose.frame);
+    else if (melee) {
+      const side = enemy.meleeSides[melee];
+      image.setTexture(`boss-${side === "rear" ? side : melee}-cycle`, meleeAtlasFrame(melee, side, bossMelee(this.options.stageIndex, melee, side), enemy.actionTime));
+    } else if (pose.atlas) image.setTexture(`${enemy.kind}-moves`, pose.frame);
     else image.setTexture(enemy.kind);
     image.setOrigin(0.5, enemy.cast ? WALK_BASELINE / WALK_FRAME_SIZE : guarding ? GUARD_BASELINE / GUARD_CELL_SIZE : melee ? MELEE_BASELINE / MELEE_CELL_SIZE : pose.atlas ? 0.94 : 1);
     const breath = enemy.kind === "boss" && enemy.action === "idle" ? Math.sin(time * 0.0032) * 0.012 : 0;

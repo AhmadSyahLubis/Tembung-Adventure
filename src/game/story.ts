@@ -4,121 +4,182 @@ import { bossDefeatArt } from "./enemyDefeat";
 
 export type StoryBeat = "arrival" | "after-wave-1" | "after-wave-2" | "boss-entrance" | "boss-defeat";
 export type StoryLine = { speaker: string; text: string; portrait?: string; defeated?: boolean; role: "hero" | "boss" | "other" };
-export type StoryScene = { kicker: string; title: string; stageImage: string; lines: StoryLine[] };
+export type StoryScene = { kicker: string; title: string; subtitle?: string; stageImage: string; lines: StoryLine[] };
 
 const scripts = [
   {
-    arrival: "Sore di Simpang Beo biasanya ramai. Hari ini orang-orang malah putar balik. Ada yang meniup peluit terus dari dekat tugu.",
-    first: "Dari tadi preman itu jaga simpang. Mau lewat pun kami dihalau, Bang.",
-    second: "Kami cuma disuruh ribut pakai peluit kecil, Bang. Yang nyuruh Bang Peluit, dekat tugu sana!",
-    challenge: "Mau lewat sini? Minta izin dulu sama aku, bah!",
-    defeat: "Udah, udah. Peluitku pun diam. Coba kau ke Lau Dendang, lihat yang di kanal sana.",
-    clue: "Simpang mulai ramai lagi. Tapi dari arah Lau Dendang, suara airnya terdengar makin keras.",
+    arrival: "Di Simpang Beo, orang pulang kerja disuruh putar balik. Tiap peluit bunyi, anak buah Bang Peluit tambah rapat menutup jalan dekat tugu.",
+    opening: {
+      raka: "Tadi pagi masih bisa lewat sini aku. Coba kutengok kenapa palangnya diturunkan.",
+      sari: "Peluitnya bunyi tiap ada yang mendekat. Itu aba-aba buat anak buahnya rupanya.",
+      bima: "Banyak yang mau pulang udah antre di belakang. Kubuka dulu jalannya.",
+      nala: "Kulihat tadi ada ibu bawa belanjaan disuruh mutar. Jauh kali kalau lewat belakang.",
+      fatih: "Bah, dari ujung jalan pun kedengaran peluitnya. Apa pula yang dijaganya?",
+    },
+    first: {
+      title: "Jalan ditutup",
+      text: "Mereka bilang simpang ditutup. Tapi tadi satu mobil boks malah disuruh lewat.",
+      reply: "Berarti palangnya dipasang supaya mobil itu bisa lewat. Kutanya anak peluit di depan.",
+    },
+    second: {
+      title: "Mobil boks di simpang",
+      text: "Ke Lau Dendang, Kak. Aku yang disuruh tiup peluit kecil pas mobilnya lewat. Bang Peluit masih di dekat tugu.",
+      reply: "Udah, sana balik ke rumah. Biar aku yang tanya Bang Peluit soal mobil itu.",
+    },
+    challenge: "Mobilnya udah lewat. Aku masih dibayar buat tahan orang di sini. Kau pun putar baliklah.",
+    challengeReply: "Jalan ini dipakai orang sekampung, Bang. Angkat palangnya.",
+    defeat: "Angkatlah palangnya. Damar yang bayar aku. Mobilnya ambil jalan tanggul Lau Dendang. Si Rawa nunggu di pintu air.",
+    defeatReply: "Kau bukakan jalan buat warga. Aku nyusul ke pintu air.",
+    clue: "Warga mulai lewat lagi. Bekas ban mobil boks masih kelihatan di belokan ke Lau Dendang.",
   },
   {
-    arrival: "Jalan ke Lau Dendang becek. Di kanal, air naik sampai hampir menutup jembatan. Ada potongan kabel hanyut dari hulu.",
-    first: "Si Rawa nyuruh kami putar jauh. Padahal ini jalan paling dekat buat pulang, Dek.",
-    second: "Kami disuruh numpuk kayu dekat kanal. Kukira buat main, rupanya airnya jadi naik. Maaf ya, Kak.",
-    challenge: "Coba aja lewat jembatan itu. Sekali kuputar airnya, hanyut kau!",
-    defeat: "Bah, surut pula airnya. Kalau kau cari yang lain, Guntur Kabel ada di Tembung.",
-    clue: "Warga bisa menyeberang lagi. Dari arah Tembung, lampu jalan berkedip satu per satu.",
+    arrival: "Bekas ban itu sampai ke tanggul Lau Dendang. Jalur di atas tanggul masih kering, tapi pintu air terbuka sampai jembatan warga kebanjiran.",
+    opening: {
+      raka: "Mobilnya bisa lewat atas tanggul. Orang jalan kaki yang kena susahnya.",
+      sari: "Lampu pompa hidup terus. Kalau pintunya dibiarin begini, air bakal naik lagi.",
+      bima: "Kalau air sampai ke teras, barang warga dulu yang mesti diangkat.",
+      nala: "Aku biasa lewat jembatan ini. Airnya tak pernah setinggi ini kalau pintunya diatur betul.",
+      fatih: "Suara airnya deras kali. Jangan ada yang nyoba nyebrang dulu.",
+    },
+    first: {
+      title: "Jembatan kebanjiran",
+      text: "Air mulai naik begitu Si Rawa buka pintu air. Kami disuruh nunggu, katanya sebentar. Udah sejam ini.",
+      reply: "Tunggu di atas tanggul dulu. Aku cari yang buka pintunya.",
+    },
+    second: {
+      title: "Kunci pintu air",
+      text: "Kuncinya di Si Rawa. Tadi dia bilang jangan cabut kabel pompa, kabelnya punya Guntur.",
+      reply: "Kabelnya jangan kelen pegang. Bilang ke warga menjauh dulu dari tiang pompa.",
+    },
+    challenge: "Damar janji betulkan tanggul kalau jalur mobilnya kosong. Biar lewat dulu mobil itu, baru kututup airnya.",
+    challengeReply: "Mobilnya udah lewat, Rawa. Airnya sekarang masuk ke rumah orang. Tutup pintunya.",
+    defeat: "Kumatikan pompanya sama kututup pintunya. Kalau mau tanya soal kabel, Guntur jaga panel listrik di Tembung.",
+    defeatReply: "Tunggu sampai air surut baru orang boleh nyebrang. Aku ke Tembung.",
+    clue: "Air turun dari bibir jembatan. Kabel pompa terbentang dari tanggul sampai ke jalan besar Tembung.",
   },
   {
-    arrival: "Hujan turun di Tembung. Lampu toko sebentar hidup, sebentar mati. Orang-orang cuma bisa nunggu di dalam.",
-    first: "Tiap gerombolan itu lewat, kabel atas jalan langsung nyambar. Kami jadi takut buka toko.",
-    second: "Kami disuruh pencet sakelar bohongan, Kak. Yang asli dipegang Guntur Kabel. Sumpah, kami nggak tahu bakal begini.",
-    challenge: "Mau coba lawan aku? Sekali kusentuh kabelnya, gelap semua jalan ini!",
-    defeat: "Arusku habis. Damar Peti lagi kumpulkan barang di Pajak Gambir. Mungkin dia yang kau cari.",
-    clue: "Lampu Tembung menyala lagi. Seorang pedagang berlari dari arah Pajak Gambir, minta tolong.",
+    arrival: "Kabel dari pompa Lau Dendang masuk ke panel listrik di Tembung. Hujan mulai turun. Lampu toko padam satu-satu, tapi jalur belakang masih dipakai mobil boks itu.",
+    opening: {
+      raka: "Panel ini biasa nyuplai lampu sampai dekat bengkelku. Siapa pula yang utak-atik malam ini?",
+      sari: "Arusnya dialihkan dari panel. Kalau ada kabel melintang di jalan, jangan diinjak.",
+      bima: "Ramai yang masih nunggu di dalam toko. Kasih ruang buat mereka keluar dulu.",
+      nala: "Genangannya sampai ke kaki tiang. Jauh-jauh dari situ, ya.",
+      fatih: "Kedengaran mesin mobil di belakang toko. Jalur itu sengaja dibiarin gelap.",
+    },
+    first: {
+      title: "Lampu jalan dipadamkan",
+      text: "Tiap mobil boks mau lewat belakang, orangnya Guntur matikan lampu. Habis lewat, baru dinyalakannya lagi.",
+      reply: "Jadi orang toko tak bisa lihat apa yang dibawanya. Kucari dulu panelnya.",
+    },
+    second: {
+      title: "Panel di ujung jalan",
+      text: "Di ujung sana. Tadi kami disuruh awasi sakelar kecil. Katanya habis ini mobilnya bongkar di Pajak Gambir.",
+      reply: "Jangan pencet apa-apa lagi. Bilang sama yang lain jangan dekat panel.",
+    },
+    challenge: "Cuma numpang gelap sebentar. Damar kasih bagian kalau barangnya sampai dan tak ada yang lihat.",
+    challengeReply: "Lampu dipadamkan waktu jalan masih ramai, terus kau bilang cuma sebentar? Hidupkan lagi.",
+    defeat: "Lampunya sudah hidup. Kalau mau susul mobilnya, mereka bongkar peti speaker di Pajak Gambir besok pagi.",
+    defeatReply: "Besok pagi aku ke pajak. Panel ini biar orang listrik yang periksa.",
+    clue: "Lampu toko menyala lagi. Menjelang pagi, kabar soal mobil itu sampai ke pedagang Pajak Gambir.",
   },
   {
-    arrival: "Pagi-pagi Pajak Gambir harusnya sudah ribut orang belanja. Tapi banyak lapak masih tutup; depannya ditumpuki peti.",
-    first: "Mau buka lapak sendiri pun Damar minta uang, Nak. Kalau nggak bayar, petinya ditaruh di depan kios.",
-    second: "Kami disuruh ketuk-ketuk peti sama usir pembeli. Udah nggak mau lagi, Bang. Seram kali rupanya.",
-    challenge: "Di pasar ini semua ada hitungannya. Lewat depan petiku pun kau bayar!",
-    defeat: "Habislah petiku. Arga Gema bawa alat terakhir ke arah Kualanamu. Sana kau cari dia.",
-    clue: "Peti-peti disingkirkan. Pasar hidup lagi, sementara jejak alat itu mengarah ke Batang Kuis dan Kualanamu.",
+    arrival: "Pagi di Pajak Gambir. Mobil boks dari Tembung sudah pergi. Yang tertinggal cuma peti kosong di depan lapak dan Damar yang minta bayaran untuk membukanya.",
+    opening: {
+      raka: "Ada busa pembungkus speaker di satu peti. Isinya sudah dipindahkan rupanya.",
+      sari: "Kabel yang tersisa kabel speaker. Kalau barangnya sudah berangkat, harus ada yang lihat mobilnya.",
+      bima: "Lapak langgananku pun dipalangi. Kita angkat petinya dulu, baru cari Damar.",
+      nala: "Pedagang sayur dari tadi nunggu di pinggir. Bantu bukakan jalan masuk dulu, ya.",
+      fatih: "Petinya kosong tapi dibariskan sampai ke jalan. Memang sengaja disuruh antre di sini orang.",
+    },
+    first: {
+      title: "Lapak dipalang peti",
+      text: "Damar minta uang kalau kami mau buka kios. Padahal petinya dipindah sendiri pun kami sanggup.",
+      reply: "Nggak usah bayar. Nanti kita angkat sama-sama. Kucari dulu siapa yang angkut isinya.",
+    },
+    second: {
+      title: "Kiriman speaker",
+      text: "Diangkut orangnya Arga. Ada tulisan Batang Kuis di surat kirimnya. Damar masih di belakang pasar.",
+      reply: "Oke, pulanglah dulu. Biar aku yang pastikan sama Damar.",
+    },
+    challenge: "Petinya memang kosong. Dengan begini, orang bayar sendiri kalau mau buka kios. Yang berisi sudah dikirim.",
+    challengeReply: "Itu lapak orang yang cari makan. Suruh anak buahmu angkat petinya, sekarang.",
+    defeat: "Udah, kuangkat. Arga bawa speakernya ke pos pinggir jalan di Batang Kuis, arah Kualanamu. Nanti sore katanya mulai dipakai.",
+    defeatReply: "Kau bantu buka semua lapak dulu. Aku ke pos itu sebelum sore.",
+    clue: "Pedagang mulai buka lapak. Surat kirim menunjukkan pos dekat jalan menuju Kualanamu, dari arah Batang Kuis.",
   },
   {
-    arrival: "Di jalan menuju Kualanamu, suara peluit terdengar lagi. Disusul gemuruh air dan bunyi listrik. Semuanya keluar dari speaker kecil di pinggir jalan.",
-    first: "Speaker itu dipasang sepanjang jalan, Bang. Bunyi dari empat tempat tadi diputar ulang terus. Pening kami dengarnya.",
-    second: "Kukira itu speaker buat musik. Arga yang nyuruh taruh di sini. Boleh kami ambil balik, Kak?",
-    challenge: "Sudah sampai sini kau? Bagus. Kumpulkan semua suara itu, biar satu jalan ini pun ikut kacau!",
-    defeat: "Bah... diam semua rupanya. Ambil aja alat itu. Aku pun udah capek dengar suaranya.",
-    clue: "Lima tempat sudah selesai dibereskan. Speaker terakhir dimatikan, dan jalan pulang akhirnya tenang.",
+    arrival: "Sore di Batang Kuis, dekat jalan ke Kualanamu. Speaker kiriman Damar sudah berderet dari pos sampai tikungan. Yang diputar keras-keras ternyata bunyi peluit dan rekaman ribut dari tempat-tempat tadi.",
+    opening: {
+      raka: "Kedengaran peluit dari Simpang Beo. Ada yang mutar ulang semua bunyi itu dari pos.",
+      sari: "Kabel speakernya bertemu di satu pos. Kumatikan dari sumbernya nanti.",
+      bima: "Orang mau ke bandara sampai berhenti di tikungan. Bikin jalan dulu buat mereka.",
+      nala: "Sampai suara air dari kanal pun diputar. Pantes orang kira ada banjir lagi.",
+      fatih: "Itu posnya di ujung tikungan. Tahan telinga dulu, kita dekati dari samping.",
+    },
+    first: {
+      title: "Suara dari pos",
+      text: "Orang Arga bilang bayar dulu baru dikecilkan suaranya. Dari sore kami disuruh putar balik terus.",
+      reply: "Simpan uangnya. Aku cari yang megang pengatur volume.",
+    },
+    second: {
+      title: "Pemancar di dalam pos",
+      text: "Yang kecil-kecil cuma speaker, Kak. Arga pegang pemancarnya di dalam pos. Kami disuruh jaga kabel di luar.",
+      reply: "Tinggal kabelnya di situ. Ajak kawanmu menjauh sebelum speakernya dikeraskan lagi.",
+    },
+    challenge: "Enak, kan, kalau satu jalan bisa kuatur dari satu pos? Bayar aja, nanti kubikin sunyi.",
+    challengeReply: "Dari simpang sampai sini orang kau paksa bayar. Cukup. Matikan pemancarnya.",
+    defeat: "Saklar utama di sebelah kursi. Turunkan yang itu, baru semua speaker mati.",
+    defeatReply: "Kumatikan sekarang. Habis ini, pulanglah kita.",
+    clue: "Pengeras suara mati. Kendaraan yang tadi tertahan mulai jalan lagi. Urusan di pos itu selesai.",
   },
 ] as const;
 
-const replies: Record<FighterId, Record<StoryBeat, string>> = {
-  raka: {
-    arrival: "Ribut kali di sini. Kucari dulu siapa yang bikin begini.",
-    "after-wave-1": "Kelen tunggu di tempat aman dulu. Biar kulihat ke depan.",
-    "after-wave-2": "Udah, sana pulang. Yang nyuruh kelen biar kuhadapi.",
-    "boss-entrance": "Jalan orang kau tutup pula. Sini, hadapi aku!",
-    "boss-defeat": "Aman sini. Kulanjut cari kawannya yang lain.",
-  },
-  sari: {
-    arrival: "Ada yang nyambungin semua keributan ini. Coba kulihat dari mana asalnya.",
-    "after-wave-1": "Nah, ketemu arahnya. Kita maju lagi.",
-    "after-wave-2": "Jangan pegang alat itu, ya. Biar aku yang matikan.",
-    "boss-entrance": "Dari tadi kuperhatikan gerakmu. Ayo, coba lagi.",
-    "boss-defeat": "Yang di sini udah mati. Tapi masih ada sinyal dari tempat lain.",
-  },
-  bima: {
-    arrival: "Kasihan orang mau lewat pun susah. Kubereskan dulu jalan ini.",
-    "after-wave-1": "Tolong bantu yang masih tertahan, ya. Aku ke depan.",
-    "after-wave-2": "Pulanglah dulu kelen. Jangan ikut gerombolan itu lagi.",
-    "boss-entrance": "Kalau masih mau ganggu warga, lewat aku dulu kau.",
-    "boss-defeat": "Sudah bisa lewat semua. Sekarang cari siapa lagi di belakangnya.",
-  },
-  nala: {
-    arrival: "Ada yang manggil minta tolong. Ayo cepat, sebelum makin ramai.",
-    "after-wave-1": "Lewat sebelah sana aja, lebih aman. Aku jaga sini.",
-    "after-wave-2": "Kelen nggak usah ikut ribut. Pulang, kasih tahu yang lain ya.",
-    "boss-entrance": "Orang-orang udah takut kali gara-gara kau. Cukup, ya.",
-    "boss-defeat": "Syukurlah, mereka bisa tenang. Aku lanjut ke tempat berikutnya.",
-  },
-  fatih: {
-    arrival: "Bah, dari jauh pun kedengaran ributnya. Coba kulihat dulu siapa di depan.",
-    "after-wave-1": "Sini, lewat celah ini aja. Yang di depan biar kuurus.",
-    "after-wave-2": "Udah, pulanglah kalian. Kalau disuruh lagi, bilang sama orang rumah.",
-    "boss-entrance": "Kau yang bikin semua orang putar balik? Buka jalannya, bah.",
-    "boss-defeat": "Nah, udah bisa lewat. Aku nyusul yang satu lagi dulu.",
-  },
-};
-
 const finalReplies: Record<FighterId, string> = {
-  raka: "Udah, matikan speakernya. Biar orang bisa pulang tenang.",
-  sari: "Ini pemancar terakhirnya. Kumatikan dulu, habis itu beres.",
-  bima: "Selesai urusan kita. Besok orang bisa kerja tenang lagi.",
-  nala: "Kumatikan speakernya dulu. Habis itu, pulanglah kita.",
-  fatih: "Udah sunyi, kan? Yuk, kita singgah minum dulu sebelum pulang.",
+  raka: "Udah mati. Besok pagi baru kucek lagi kabel di bengkel. Malam ini kita pulang aja.",
+  sari: "Saklarnya udah turun. Kucabut kabel masuknya biar tak bisa dihidupkan dari pos lagi.",
+  bima: "Udah sunyi. Ayo bantu orang yang tadi tertahan sampai ke jalan besar.",
+  nala: "Kumatikan sekarang. Habis ini, pulanglah kita. Aku pengin lihat air kanal udah surut apa belum.",
+  fatih: "Matilah speakernya. Yuk, singgah minum di warung sebelum pulang.",
 };
 
 export function getStoryScene(stageIndex: number, heroId: FighterId, beat: StoryBeat): StoryScene {
-  const stage = Math.max(0, Math.min(4, stageIndex));
+  const stage = Math.max(0, Math.min(stages.length - 1, stageIndex));
   const script = scripts[stage];
+  const location = stages[stage];
   const boss = bosses[stage];
   const hero = fighters[heroId];
   const finalStage = stage === stages.length - 1;
-  const reply = finalStage && beat === "boss-defeat" ? finalReplies[heroId] : replies[heroId][beat];
-  const heroLine: StoryLine = { speaker: hero.name, text: reply, portrait: hero.portrait, role: "hero" };
+  const heroLine = (text: string): StoryLine => ({ speaker: hero.name, text, portrait: hero.portrait, role: "hero" });
   const other = (speaker: string, text: string, portrait?: string): StoryLine => ({ speaker, text, portrait, role: "other" });
   const bossLine = (text: string): StoryLine => ({ speaker: boss.name, text, portrait: boss.image, role: "boss" });
   const scene = {
-    arrival: { kicker: `STAGE 0${stage + 1} · ${stages[stage].time}`, title: stages[stage].name, lines: [other("Narator", script.arrival), heroLine] },
-    "after-wave-1": { kicker: "GELOMBANG 1 SELESAI", title: "Warga mulai bisa lewat", lines: [other("Warga", script.first), heroLine] },
-    "after-wave-2": { kicker: "GELOMBANG 2 SELESAI", title: "Bocil akhirnya cerita", lines: [other("Bocil Usil", script.second, `/game/enemies/crews/${stages[stage].enemyCrew}/portrait.png`), heroLine] },
-    "boss-entrance": { kicker: "GELOMBANG 3 SELESAI", title: boss.name, lines: [bossLine(script.challenge), heroLine] },
-    "boss-defeat": {
-      kicker: `BOS 0${stage + 1} TUMBANG`,
-      title: finalStage ? "Keributan reda" : "Lanjut ke mana?",
+    arrival: {
+      kicker: `STAGE 0${stage + 1} · ${location.time}`, title: location.name,
+      lines: [other("Narator", script.arrival), heroLine(script.opening[heroId])],
+    },
+    "after-wave-1": {
+      kicker: "GELOMBANG 1 SELESAI", title: script.first.title,
+      lines: [other("Warga", script.first.text), heroLine(script.first.reply)],
+    },
+    "after-wave-2": {
+      kicker: "GELOMBANG 2 SELESAI", title: script.second.title,
       lines: [
-        { ...bossLine(script.defeat), portrait: bossDefeatArt(stages[stage].enemyCrew).portrait, defeated: true },
-        heroLine,
+        other("Bocil Usil", script.second.text, `/game/enemies/crews/${location.enemyCrew}/portrait.png`),
+        heroLine(script.second.reply),
+      ],
+    },
+    "boss-entrance": {
+      kicker: "GELOMBANG 3 SELESAI", title: boss.name, subtitle: boss.title,
+      lines: [bossLine(script.challenge), heroLine(script.challengeReply)],
+    },
+    "boss-defeat": {
+      kicker: `BOS 0${stage + 1} TUMBANG`, title: finalStage ? "Keributan reda" : "Jalan dibuka",
+      lines: [
+        { ...bossLine(script.defeat), portrait: bossDefeatArt(location.enemyCrew).portrait, defeated: true },
+        heroLine(finalStage ? finalReplies[heroId] : script.defeatReply),
         other("Narator", script.clue),
       ],
     },
   }[beat];
-  return { ...scene, stageImage: stages[stage].image };
+  return { ...scene, stageImage: location.image };
 }

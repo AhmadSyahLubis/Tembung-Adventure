@@ -3,10 +3,52 @@ import { advanceBrawl, createBrawl, stepBrawl } from "./brawl";
 import { abilityFrame, abilityIds, bossSkills } from "./abilities";
 import { fighterOrder, fighters } from "./data";
 import { WALK_STEP_DISTANCE } from "./walkCycle";
-import { availableDifficulties } from "./difficulty";
-import { bossMelee, crossedImpact, heroKickStyle, heroMelee, meleeFrame } from "./meleeMotion";
+import { availableDifficulties, difficulties } from "./difficulty";
+import { bossMelee, crossedImpact, heroKickStyle, heroMelee, meleeAtlasFrame, meleeFrame } from "./meleeMotion";
 
 describe("story brawl", () => {
+  it.each(fighterOrder)("alternates %s's fists and feet independently while facing either way", (id) => {
+    const state = createBrawl(id, 0);
+    state.enemies = [{ ...state.enemies[0], x: 400, attackTimer: 99 }];
+    state.hero.x = 350;
+    for (const [move, side, facing] of [
+      ["punch", "lead", 1], ["kick", "lead", 1], ["punch", "rear", -1],
+      ["kick", "rear", -1], ["punch", "lead", 1], ["kick", "lead", 1],
+    ] as const) {
+      const target = state.enemies[0];
+      target.x = state.hero.x + 55 * facing;
+      target.hp = target.maxHp;
+      stepBrawl(state, 1 / 60, { move: 0, [move]: true });
+      expect(state.events.some((event) => event.type === "attack")).toBe(false);
+      stepBrawl(state, 0.21, { move: 0 });
+      expect(state.events).toContainEqual(expect.objectContaining({ type: "attack", source: "hero", move, meleeSide: side, facing }));
+      expect(target.hp).toBe(target.maxHp - (move === "punch" ? 8 : 12));
+      stepBrawl(state, 0.3, { move: 0 });
+    }
+  });
+
+  it.each([0, 1, 2, 3, 4])("alternates both basic strikes for the boss at stage %s", (stage) => {
+    const state = createBrawl("bima", stage);
+    state.wave = 3;
+    state.phase = "dialogue";
+    advanceBrawl(state);
+    const boss = state.enemies[0];
+    boss.x = state.hero.x + 65;
+    for (const [move, number, side] of [
+      ["punch", 3, "lead"], ["kick", 5, "lead"], ["punch", 3, "rear"],
+      ["kick", 5, "rear"], ["punch", 3, "lead"], ["kick", 5, "lead"],
+    ] as const) {
+      boss.attackTimer = 0;
+      boss.attackCount = number;
+      stepBrawl(state, 1 / 60, { move: 0, guard: true });
+      expect(state.events.some((event) => event.type === "attack")).toBe(false);
+      stepBrawl(state, 0.25, { move: 0, guard: true });
+      expect(state.events).toContainEqual(expect.objectContaining({ type: "attack", kind: "boss", move, meleeSide: side }));
+      stepBrawl(state, 0.3, { move: 0, guard: true });
+    }
+    expect(state.hero.hp).toBe(state.hero.maxHp);
+  });
+
   it("winds up a hero punch and hits once at full extension", () => {
     const state = createBrawl("raka", 0);
     const preman = { ...state.enemies[0], x: state.hero.x + 55, attackTimer: 99 };
@@ -41,6 +83,8 @@ describe("story brawl", () => {
   it.each(Array.from(new Set([
     ...fighterOrder.flatMap((id) => [heroMelee(id, "punch"), heroMelee(id, "kick")]),
     ...[0, 1, 2, 3, 4].flatMap((stage) => [bossMelee(stage, "punch"), bossMelee(stage, "kick")]),
+    heroMelee("raka", "punch", "rear"), heroMelee("raka", "kick", "rear"),
+    bossMelee(0, "punch", "rear"), bossMelee(0, "kick", "rear"),
   ])))("plays each melee pose and releases only on the contact frame", (motion) => {
     let remaining = motion.duration;
     const poses = new Set<number>();
@@ -52,8 +96,15 @@ describe("story brawl", () => {
       if (crossedImpact(motion, remaining, next)) impacts.push(meleeFrame(motion, next));
       remaining = next;
     }
-    expect([...poses]).toEqual(Array.from({ length: 12 }, (_, index) => index));
-    expect(impacts).toEqual([6]);
+    expect([...poses]).toEqual(motion.frameTicks.map((_, index) => index));
+    expect(impacts).toEqual([motion.impactFrame]);
+  });
+
+  it("reads the cross and rear kick from different rows of the alternate sheet", () => {
+    const punch = heroMelee("raka", "punch", "rear");
+    const kick = heroMelee("raka", "kick", "rear");
+    expect(meleeAtlasFrame("punch", "rear", punch, punch.impactRemaining)).toBe(4);
+    expect(meleeAtlasFrame("kick", "rear", kick, kick.impactRemaining)).toBe(12);
   });
 
   it("gives Fatih a wind burst that pushes enemies on both sides", () => {
@@ -115,6 +166,7 @@ describe("story brawl", () => {
 
   it("gives bosses more skill and ultimate opportunities at each higher difficulty", () => {
     const counts = availableDifficulties(5, 5).map((difficulty) => {
+      expect(difficulties[difficulty].bossMoves).toEqual(expect.arrayContaining(["punch", "kick"]));
       const state = createBrawl("bima", 0, difficulty);
       state.wave = 3;
       state.phase = "dialogue";

@@ -62,7 +62,7 @@ Kanvas logis 960 × 540 memakai pixel-art rendering. HUD menunjukkan HP, meter, 
 
 ## Aset dan animasi
 
-Aset runtime ada di `public/game/`. Lima pahlawan punya delapan frame jalan, serta pose diam, lompat, dan jatuh. Pahlawan dan bos memakai 12 frame per pukulan dan tendangan, dengan damage pada frame ketujuh. Ahmad dan Guntur Kabel memakai tendangan tinggi. Fatih dan Bang Peluit memakai tendangan putar. Pahlawan dan bos masing-masing punya empat frame tangkis serta 12 frame jurus, dengan VFX saat jurus dilepas. Preman dan bocil punya atlas kostum sesuai stage. Sprite bersenjata dan aset konsep lama tersimpan sebagai arsip. Stage berupa lima ilustrasi 16:9, termasuk tugu burung beo di Simpang Beo.
+Aset runtime ada di `public/game/`. Lima pahlawan punya delapan frame jalan, serta pose diam, lompat, dan jatuh. Pukulan dan tendangan tiap pahlawan dan bos bergantian sisi. Serangan sisi depan memakai 12 frame dan mengenai lawan pada frame ketujuh. Serangan sisi belakang memakai delapan frame dan mengenai lawan pada frame kelima. Ahmad dan Guntur Kabel punya tendangan tinggi. Fatih dan Bang Peluit punya tendangan putar. Pahlawan dan bos masing-masing punya empat frame tangkis serta 12 frame jurus, dengan VFX saat jurus dilepas. Preman dan bocil punya atlas kostum sesuai stage. Sprite bersenjata dan aset konsep lama tersimpan sebagai arsip. Stage berupa lima ilustrasi 16:9, termasuk tugu burung beo di Simpang Beo.
 
 ## Arsitektur dan deploy
 

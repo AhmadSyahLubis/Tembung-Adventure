@@ -17,7 +17,7 @@ export const difficulties = {
   },
   veryHard: {
     name: "Abang Abangan Koncet", label: "Sangat sulit", enemyHp: 1.85, enemyDamage: 1.5, healBetweenWaves: 8,
-    bossDelay: 0.62, bossMoves: ["special3", "ultimate", "special1", "kick", "special2"],
+    bossDelay: 0.62, bossMoves: ["special3", "ultimate", "special1", "kick", "special2", "punch"],
   },
 } as const;
 
