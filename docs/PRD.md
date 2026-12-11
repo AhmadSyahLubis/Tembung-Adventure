@@ -58,11 +58,11 @@ Pukul dan tendang punya jangkauan serta tempo berbeda. Skill 1–3 memiliki cool
 | Ultimate | O | Shoulder kanan | Ultimate |
 | Jeda | Esc | Tombol jeda pada layar | Ikon jeda |
 
-Kanvas logis 960 × 540 memakai pixel-art rendering. HUD menunjukkan HP, meter, cooldown, nomor wave, jumlah musuh, dan bar bos. Musik stage serta SFX pukul, tendang, skill elemen, guard, hit, KO, kabur, dan pergantian wave disintesis melalui Web Audio. Suara mulai setelah interaksi pengguna dan dapat dimatikan.
+Kanvas logis 960 × 540 memakai pixel-art rendering. HUD menunjukkan HP, meter, cooldown, nomor wave, jumlah musuh, dan bar bos. Lobi dan kelima stage punya aransemen sendiri. Web Audio menyintesis efek tiap jurus dan ultimate berdasarkan elemen, termasuk letikan petir, cipratan air, dan pantulan gema. Suara mulai setelah interaksi pengguna dan dapat dimatikan.
 
 ## Aset dan animasi
 
-Aset runtime ada di `public/game/`. Lima pahlawan punya delapan frame jalan dan tendangan, serta pose diam, lompat, pukul, dan jatuh. Pahlawan dan bos masing-masing punya empat frame tangkis serta 12 frame jurus, dengan VFX saat jurus dilepas. Preman dan bocil punya atlas kostum sesuai stage. Sprite bersenjata dan aset konsep lama tersimpan sebagai arsip. Stage berupa lima ilustrasi 16:9, termasuk tugu burung beo di Simpang Beo.
+Aset runtime ada di `public/game/`. Lima pahlawan punya delapan frame jalan, serta pose diam, lompat, dan jatuh. Pahlawan dan bos memakai 12 frame per pukulan dan tendangan, dengan damage pada frame ketujuh. Ahmad dan Guntur Kabel memakai tendangan tinggi. Fatih dan Bang Peluit memakai tendangan putar. Pahlawan dan bos masing-masing punya empat frame tangkis serta 12 frame jurus, dengan VFX saat jurus dilepas. Preman dan bocil punya atlas kostum sesuai stage. Sprite bersenjata dan aset konsep lama tersimpan sebagai arsip. Stage berupa lima ilustrasi 16:9, termasuk tugu burung beo di Simpang Beo.
 
 ## Arsitektur dan deploy
 

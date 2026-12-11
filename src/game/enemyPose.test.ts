@@ -30,15 +30,14 @@ describe("enemy animation pose", () => {
     })).toEqual([1, 4, 2, 4]);
   });
 
-  it("shows distinct punch, kick and special poses for bosses", () => {
+  it("alternates the boss walking frames as the boss moves", () => {
     const boss = createBrawl("raka", 0).enemies[0];
     boss.kind = "boss";
-    boss.action = "attack";
-    boss.attackKind = "punch";
-    expect(enemyPose(boss)).toEqual({ atlas: true, frame: 2 });
-    boss.attackKind = "kick";
-    expect(enemyPose(boss)).toEqual({ atlas: true, frame: 3 });
-    boss.attackKind = "special";
+    boss.action = "walk";
+    expect(enemyPose(boss)).toEqual({ atlas: true, frame: 0 });
+    boss.walkDistance = 27;
+    expect(enemyPose(boss)).toEqual({ atlas: true, frame: 1 });
+    boss.action = "idle";
     expect(enemyPose(boss)).toEqual({ atlas: false, frame: 0 });
   });
 

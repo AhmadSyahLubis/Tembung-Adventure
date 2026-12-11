@@ -25,7 +25,8 @@ Gambar dalam folder ini dibuat khusus untuk Tembung Adventure menggunakan **imag
 | Pose hero | `concept/fighters/poses/{raka,nala,bima,yoga}-{walk,walk2,jump,punch,kick,ko}.png` | Lompat, serang, KO, dan arsip dua pose jalan lama |
 | Pose dasar Fatih | `public/game/fighters/poses/fatih-{jump,punch,ko}.png` | Lompat, pukul, dan rebah |
 | Siklus jalan | `public/game/fighters/walk/` | Delapan pose per jagoan. Setiap kaki bergantian kontak, menahan beban, lewat, dan terangkat. |
-| Tendangan dasar | `public/game/fighters/kick/` | Delapan pose per jagoan dalam sel 448 × 448. Frame kelima menunjukkan kaki terjulur penuh dan bertepatan dengan hantaman. |
+| Pukul dan tendang | `public/game/{fighters,enemies}/melee/` | 12 pose per serangan untuk setiap jagoan dan bos, dalam sel 384 × 384. Frame ketujuh bertepatan dengan hantaman. |
+| Tendangan lama | `public/game/fighters/kick/` | Arsip delapan pose tendang per jagoan dalam sel 448 × 448. |
 | Tangkis | `public/game/{fighters,enemies}/guard/` | Empat pose per jagoan dan bos dalam sel 448 × 448. Kedua lengan terangkat secara bertahap dan kembali turun saat tangkis selesai. |
 | Pose jurus | `public/game/{fighters,enemies}/skills/` | Empat kolom untuk skill 1–3 dan ultimate. Tiga baris untuk ancang-ancang, pelepasan, dan pemulihan. |
 | Pose bos tumbang | `public/game/enemies/defeat/{peluit,rawa,kabel,peti,gema}/` | Empat frame per bos dari oleng hingga rebah. Frame rebah juga dipakai di dialog setelah bos kalah. |

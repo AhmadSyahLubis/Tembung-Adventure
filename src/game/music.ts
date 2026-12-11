@@ -78,14 +78,25 @@ export function musicNotes(track: MusicTrack, step: number) {
   const [offset, third] = track.harmony[bar % track.harmony.length];
   const root = track.root + offset;
   const phrase = track.phrases[Math.floor(bar / 4)];
-  const melody = phrase[beat];
+  const turnaround = bar === 3 || bar === 7;
+  const melody = turnaround && beat >= 12
+    ? ([third + offset + 12, null, offset + 7, bar === 7 ? 11 : null] as const)[beat - 12]
+    : phrase[beat];
+  const nextNote = phrase.findIndex((note, index) => index > beat && note !== null);
+  const chord = [root, root + third, root + 7, root + 12];
+  const chordVoice = [0, 2, 1, 3][(Math.floor(beat / 2) + bar) % 4];
+  const arpeggio = beat % 2 === 0 && (bar >= 4 || melody === null) ? chord[chordVoice] + 12 : null;
   return {
     lead: melody === null ? null : track.root + melody,
-    bass: track.bass.includes(beat) ? root - (beat === 0 || beat === 8 ? 12 : 5) : null,
-    chord: beat === 0 ? [root, root + third, root + 7] : [],
+    leadLength: Math.max(0.82, Math.min(2.65, (nextNote === -1 ? 16 : nextNote) - beat - 0.13)),
+    bass: track.bass.includes(beat) ? root - (beat === 0 || beat === 8 || (bar % 2 === 0 && beat < 8) ? 12 : beat === 14 ? 0 : 5) : null,
+    chord: beat === 0 ? chord.slice(0, 3) : [],
+    arpeggio,
     kick: track.kick.includes(beat),
     snare: track.snare.includes(beat),
     hat: track.hats.includes(beat),
+    hatAccent: beat % 4 === 2 ? 1 : 0.56,
+    fill: turnaround && (beat === 13 || beat === 15) ? (beat === 13 ? 165 : 118) : null,
   };
 }
 

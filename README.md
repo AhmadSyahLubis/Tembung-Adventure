@@ -16,6 +16,8 @@ Tembung Adventure adalah game aksi 2D pixel art untuk satu pemain. Arenanya teri
 
 Pukul, tendang, dan pakai jurus saat kartunya bertanda **Siap**. Serangan yang mengenai preman atau bos mengisi meter ultimate. Saat tanah diberi tanda, bos sedang menyiapkan jurus. Menjauh dari area itu atau bersiap menangkis. Kalau bos sedang menahan serangan dari depan, tunggu tangannya turun atau tembus dengan ultimate.
 
+Ahmad dan Guntur Kabel punya tendangan tinggi. Fatih dan Bang Peluit memutar badan sebelum melepas tendangan. Arah serangan terkunci sejak ancang-ancang, jadi ada waktu buat mundur atau menangkis tendangan bos.
+
 Progres disimpan **per jagoan** di browser yang kamu pakai. Gunakan browser dan profil yang sama untuk melanjutkan petualangan.
 
 ## Pilih jagoan
@@ -42,7 +44,7 @@ Progres disimpan **per jagoan** di browser yang kamu pakai. Gunakan browser dan 
 | [Pajak Gambir](public/game/stages/pajak-gambir.png) | **Damar Peti** | Hantaman petinya masih bisa mengurangi sedikit HP saat ditangkis. |
 | [Kualanamu](public/game/stages/kualanamu.png) | **Arga Gema** | Gelombang suara bisa memberi serangan susulan. |
 
-Masing-masing stage punya musik dan kostum kru sendiri. Latar Kualanamu mengambil suasana jalan menuju bandara dari arah Batang Kuis.
+Lobi dan kelima stage punya musik masing-masing. Dengarkan bunyi tiap jurus: derak api, cipratan air, letikan petir, gemuruh tanah, desau angin, dan pantulan gema. Latar Kualanamu mengambil suasana jalan menuju bandara dari arah Batang Kuis.
 
 ## Tingkat kesulitan
 

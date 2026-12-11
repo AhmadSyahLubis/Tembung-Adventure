@@ -1,7 +1,10 @@
 import type { FighterId } from "./combat";
 import type { BrawlEvent } from "./brawl";
 import { isAbility } from "./abilities";
+import { elementalCues, fighterSound, stageSound } from "./elementSound";
 import { lobbyMusic, musicNotes, noteFrequency, stageMusic } from "./music";
+
+const musicLevel = (subdued: boolean) => subdued ? 0.25 : 0.68;
 
 export class GameAudio {
   private context: AudioContext | null = null;
@@ -14,6 +17,7 @@ export class GameAudio {
   private stage: number | null = null;
   private subdued = false;
   private muted = false;
+  private noiseBuffer: AudioBuffer | null = null;
 
   start() {
     if (typeof AudioContext === "undefined") return;
@@ -22,9 +26,18 @@ export class GameAudio {
       this.context = context;
       this.master = context.createGain();
       this.master.gain.value = this.muted ? 0 : 0.85;
-      this.master.connect(context.destination);
+      const compressor = context.createDynamicsCompressor();
+      compressor.threshold.value = -14;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 3;
+      compressor.attack.value = 0.006;
+      compressor.release.value = 0.19;
+      this.master.connect(compressor).connect(context.destination);
+      this.noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+      const noise = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
       this.music = context.createGain();
-      this.music.gain.value = this.subdued ? 0.35 : 1;
+      this.music.gain.value = musicLevel(this.subdued);
       this.music.connect(this.master);
       this.restartMusic();
       this.musicTimer = window.setInterval(() => this.scheduleMusic(), 25);
@@ -39,7 +52,7 @@ export class GameAudio {
     }
     if (subdued !== this.subdued) {
       this.subdued = subdued;
-      this.fade(this.music, subdued ? 0.35 : 1);
+      this.fade(this.music, musicLevel(subdued));
     }
   }
 
@@ -79,9 +92,10 @@ export class GameAudio {
     this.master = null;
     this.music = null;
     this.phrase = null;
+    this.noiseBuffer = null;
   }
 
-  private tone(frequency: number, duration: number, volume: number, wave: OscillatorType = "sine", endFrequency?: number, at?: number, output = this.master) {
+  private tone(frequency: number, duration: number, volume: number, wave: OscillatorType = "sine", endFrequency?: number, at?: number, output = this.master, attack = 0.012) {
     const context = this.context;
     if (!context || !output) return;
     const now = at ?? context.currentTime;
@@ -91,29 +105,31 @@ export class GameAudio {
     osc.frequency.setValueAtTime(frequency, now);
     if (endFrequency) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFrequency), now + duration);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), now + Math.min(attack, duration * 0.35));
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(gain).connect(output);
     osc.start(now);
     osc.stop(now + duration + 0.02);
   }
 
-  private noise(duration: number, volume: number, cutoff: number, at?: number, output = this.master) {
+  private noise(duration: number, volume: number, cutoff: number, at?: number, output = this.master, type: BiquadFilterType = "lowpass", endCutoff = cutoff) {
     const context = this.context;
-    if (!context || !output) return;
-    const length = Math.ceil(context.sampleRate * duration);
-    const buffer = context.createBuffer(1, length, context.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+    const buffer = this.noiseBuffer;
+    if (!context || !output || !buffer) return;
+    const start = at ?? context.currentTime;
     const source = context.createBufferSource();
     const filter = context.createBiquadFilter();
     const gain = context.createGain();
-    filter.type = "lowpass";
-    filter.frequency.value = cutoff;
-    gain.gain.value = volume;
+    filter.type = type;
+    if (type === "bandpass") filter.Q.value = 0.8;
+    filter.frequency.setValueAtTime(cutoff, start);
+    filter.frequency.exponentialRampToValueAtTime(endCutoff, start + duration);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume, start + Math.min(0.014, duration * 0.22));
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     source.buffer = buffer;
     source.connect(filter).connect(gain).connect(output);
-    source.start(at ?? context.currentTime);
+    source.start(start, Math.random() * (buffer.duration - duration), duration);
   }
 
   private scheduleMusic() {
@@ -132,16 +148,29 @@ export class GameAudio {
       const at = this.nextNote;
       const notes = musicNotes(track, this.step);
       for (const pitch of notes.chord) {
-        this.tone(noteFrequency(pitch), interval * 14, 0.013, "sine", undefined, at, output);
+        this.tone(noteFrequency(pitch), interval * 18, 0.024, "sine", undefined, at, output, interval * 2.5);
       }
-      if (notes.bass !== null) this.tone(noteFrequency(notes.bass), interval * 1.8, 0.045, "triangle", undefined, at, output);
+      if (notes.bass !== null) {
+        const hz = noteFrequency(notes.bass);
+        this.tone(hz, interval * 2.6, 0.09, "sine", undefined, at, output);
+        this.tone(hz * 2, interval * 1.4, 0.027, "triangle", undefined, at, output);
+      }
       if (notes.lead !== null) {
-        const volume = track.lead === "square" || track.lead === "sawtooth" ? 0.02 : 0.032;
-        this.tone(noteFrequency(notes.lead), interval * 0.96, volume, track.lead, undefined, at, output);
+        const hz = noteFrequency(notes.lead);
+        const length = interval * notes.leadLength;
+        const bright = track.lead === "square" || track.lead === "sawtooth";
+        this.tone(hz, length, 0.055, "triangle", undefined, at, output);
+        this.tone(hz * (bright ? 1 : 2), length * 0.65, bright ? 0.012 : 0.024, track.lead, undefined, at, output);
+        this.tone(hz, length, 0.013, "sine", undefined, at + interval * 2.95, output);
       }
-      if (notes.kick) this.tone(105, 0.14, 0.065, "sine", 38, at, output);
-      if (notes.snare) this.noise(0.13, 0.035, 2800, at, output);
-      if (notes.hat) this.noise(0.038, 0.015, 6500, at, output);
+      if (notes.arpeggio !== null) this.tone(noteFrequency(notes.arpeggio), interval * 1.7, 0.025, "sine", undefined, at, output, 0.004);
+      if (notes.kick) this.tone(135, 0.16, 0.132, "sine", 37, at, output, 0.004);
+      if (notes.snare) {
+        this.noise(0.15, 0.105, 2100, at, output, "bandpass", 2800);
+        this.tone(180, 0.09, 0.034, "triangle", 103, at, output, 0.004);
+      }
+      if (notes.hat) this.noise(0.055, 0.036 * notes.hatAccent, 5800, at + interval * 0.07, output, "highpass");
+      if (notes.fill !== null) this.tone(notes.fill, 0.13, 0.082, "triangle", notes.fill / 2, at, output, 0.005);
       this.step = (this.step + 1) % 128;
       this.nextNote += interval;
     }
@@ -169,52 +198,33 @@ export class GameAudio {
       if (ultimate) this.tone(147, 0.48, 0.026, "sine", 392);
     }
     if (event.type !== "attack") return;
-    if (event.source === "enemy") {
-      if (event.attackKind === "punch") { this.noise(0.08, event.kind === "boss" ? 0.032 : 0.02, 1100); this.tone(170, 0.1, 0.023, "triangle", 80); }
-      else if (event.attackKind === "kick") { this.noise(0.13, event.kind === "boss" ? 0.038 : 0.025, 850); this.tone(125, 0.16, 0.028, "sawtooth", 52); }
-      else {
-        const stage = this.stage ?? 0;
-        const frequencies = [410, 310, 760, 95, 240];
-        const waves: OscillatorType[] = ["triangle", "sine", "square", "sawtooth", "triangle"];
-        const strength = event.kind === "boss" ? 1 : event.kind === "bocil" ? 0.3 : 0.55;
-        const pitch = event.move === "special2" ? 1.32 : event.move === "special3" ? 0.71 : 1;
-        const duration = event.move === "ultimate" ? 0.64 : event.move === "special2" ? 0.23 : 0.38;
-        this.tone(frequencies[stage] * pitch, duration * strength, 0.055 * strength, waves[stage], [180, 130, 270, 42, 75][stage] * pitch);
-        if (event.move === "ultimate") {
-          this.tone(92, 0.55, 0.065, "triangle", 32);
-          this.noise(0.29, 0.035, 3200);
-        }
-        if (stage === 2 || stage === 4) this.tone(frequencies[stage] * 1.5, 0.2, 0.025 * strength, "square", 150);
-        this.noise(0.18, 0.016 * strength, [1200, 2300, 3200, 500, 1500][stage]);
+    const move = event.move;
+    const boss = event.kind === "boss";
+    if (isAbility(move)) {
+      const element = event.source === "hero" ? fighterSound[fighter] : stageSound[this.stage ?? 0];
+      const start = this.context?.currentTime;
+      if (start === undefined) return;
+      const pitch = boss ? 0.84 : 1;
+      const stretch = boss ? 1.15 : 1;
+      for (const layer of elementalCues[element][move]) {
+        const at = start + layer.delay * stretch;
+        const duration = layer.duration * stretch;
+        if (layer.kind === "tone") this.tone(layer.start * pitch, duration, layer.volume, layer.wave, layer.end * pitch, at, this.master, 0.005);
+        else this.noise(duration, layer.volume, layer.start * pitch, at, this.master, layer.filter, layer.end * pitch);
       }
       return;
     }
-    if (event.move === "punch") { this.noise(0.07, 0.028, 1200); this.tone(230, 0.1, 0.025, "triangle", 75); }
-    if (event.move === "kick") { this.noise(0.12, 0.035, 900); this.tone(175, 0.14, 0.024, "triangle", 75); }
-    if (!isAbility(event.move)) return;
-    if (fighter === "fatih") {
-      const wind = { special1: [1550, 0.21, 310, 520], special2: [1250, 0.33, 420, 270], special3: [950, 0.4, 540, 190], ultimate: [780, 0.68, 385, 92] }[event.move];
-      this.noise(wind[1], 0.035, wind[0]);
-      this.tone(wind[2], wind[1], 0.028, "sine", wind[3]);
-      if (event.move === "ultimate") this.tone(118, 0.52, 0.045, "triangle", 43);
-      return;
+    if (move === "punch" || event.attackKind === "punch") {
+      this.noise(0.08, boss ? 0.1 : 0.076, 1800, undefined, this.master, "bandpass", 640);
+      this.tone(boss ? 148 : 230, 0.1, 0.035, "triangle", 75);
+    } else if (move === "kick" || event.attackKind === "kick") {
+      const spin = event.kickStyle === "spin";
+      const high = event.kickStyle === "high";
+      this.noise(spin ? 0.21 : 0.14, spin ? 0.19 : 0.14, high ? 2800 : 1550, undefined, this.master, "bandpass", spin ? 470 : 790);
+      this.tone(boss ? 118 : 175, 0.15, 0.042, "triangle", 62);
+    } else {
+      this.noise(0.12, 0.09, 1960, undefined, this.master, "bandpass", 790);
+      this.tone(event.kind === "bocil" ? 425 : 170, 0.17, 0.04, "triangle", 105);
     }
-    if (event.move === "special2") {
-      const pitch = { raka: 280, nala: 350, bima: 155, sari: 740 }[fighter];
-      this.tone(pitch, 0.32, 0.046, "triangle", pitch * 1.45);
-      this.noise(0.13, 0.021, fighter === "bima" ? 630 : 2100);
-      return;
-    }
-    if (event.move === "special3") {
-      const pitch = { raka: 170, nala: 530, bima: 95, sari: 630 }[fighter];
-      this.tone(pitch, 0.46, 0.059, fighter === "nala" ? "sine" : "sawtooth", pitch * 0.43);
-      this.tone(pitch * 1.9, 0.19, 0.027, "triangle", pitch * 1.1);
-      return;
-    }
-    const large = event.move === "ultimate";
-    if (fighter === "raka") { this.tone(190, large ? 0.65 : 0.28, large ? 0.08 : 0.055, "sawtooth", large ? 58 : 75); this.noise(0.22, 0.018, 1100); }
-    if (fighter === "nala") { this.tone(370, large ? 0.7 : 0.38, 0.055, "sine", large ? 135 : 220); this.noise(0.28, 0.015, 2300); }
-    if (fighter === "bima") { this.tone(105, large ? 0.8 : 0.4, 0.075, "triangle", 38); this.noise(0.2, 0.025, 650); }
-    if (fighter === "sari") { this.tone(740, large ? 0.55 : 0.22, 0.045, "square", 165); this.tone(490, 0.13, 0.025, "square", 790); }
   }
 }

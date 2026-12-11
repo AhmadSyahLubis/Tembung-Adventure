@@ -4,9 +4,58 @@ import { abilityFrame, abilityIds, bossSkills } from "./abilities";
 import { fighterOrder, fighters } from "./data";
 import { WALK_STEP_DISTANCE } from "./walkCycle";
 import { availableDifficulties } from "./difficulty";
-import { kickFrame } from "./kickCycle";
+import { bossMelee, crossedImpact, heroKickStyle, heroMelee, meleeFrame } from "./meleeMotion";
 
 describe("story brawl", () => {
+  it("winds up a hero punch and hits once at full extension", () => {
+    const state = createBrawl("raka", 0);
+    const preman = { ...state.enemies[0], x: state.hero.x + 55, attackTimer: 99 };
+    state.enemies = [preman];
+    stepBrawl(state, 1 / 60, { move: 0, punch: true });
+    expect(preman.hp).toBe(preman.maxHp);
+    stepBrawl(state, 0.11, { move: 0 });
+    expect(preman.hp).toBe(preman.maxHp - 8);
+    expect(state.events.filter(event => event.type === "attack" && event.move === "punch")).toHaveLength(1);
+    stepBrawl(state, 0.15, { move: 0 });
+    expect(preman.hp).toBe(preman.maxHp - 8);
+  });
+
+  it.each([["punch", 3], ["kick", 5]] as const)("lets the player avoid a boss %s before impact", (move, count) => {
+    const state = createBrawl("raka", 0);
+    state.wave = 3;
+    state.phase = "dialogue";
+    advanceBrawl(state);
+    const boss = state.enemies[0];
+    boss.x = state.hero.x + 100;
+    boss.attackTimer = 0;
+    boss.attackCount = count;
+    stepBrawl(state, 1 / 60, { move: 0 });
+    expect(boss.attackKind).toBe(move);
+    expect(state.hero.hp).toBe(state.hero.maxHp);
+    state.hero.x -= 60;
+    stepBrawl(state, 0.24, { move: 0 });
+    expect(state.events).toContainEqual(expect.objectContaining({ type: "attack", source: "enemy", attackKind: move }));
+    expect(state.hero.hp).toBe(state.hero.maxHp);
+  });
+
+  it.each(Array.from(new Set([
+    ...fighterOrder.flatMap((id) => [heroMelee(id, "punch"), heroMelee(id, "kick")]),
+    ...[0, 1, 2, 3, 4].flatMap((stage) => [bossMelee(stage, "punch"), bossMelee(stage, "kick")]),
+  ])))("plays each melee pose and releases only on the contact frame", (motion) => {
+    let remaining = motion.duration;
+    const poses = new Set<number>();
+    const impacts: number[] = [];
+    for (let tick = 0; tick < Math.round(motion.duration * 60); tick++) {
+      const pose = meleeFrame(motion, remaining);
+      poses.add(pose);
+      const next = Math.max(0, remaining - 1 / 60);
+      if (crossedImpact(motion, remaining, next)) impacts.push(meleeFrame(motion, next));
+      remaining = next;
+    }
+    expect([...poses]).toEqual(Array.from({ length: 12 }, (_, index) => index));
+    expect(impacts).toEqual([6]);
+  });
+
   it("gives Fatih a wind burst that pushes enemies on both sides", () => {
     const state = createBrawl("fatih", 0);
     const left = { ...state.enemies[0], x: state.hero.x - 65, attackTimer: 99 };
@@ -32,6 +81,7 @@ describe("story brawl", () => {
     stepBrawl(state, 0.03, { move: 0 });
     expect(boss.action).toBe("guard");
     stepBrawl(state, 0.18, { move: 0, punch: true });
+    stepBrawl(state, 0.1, { move: 0 });
     expect(boss.hp).toBe(boss.maxHp);
     expect(state.events).toContainEqual(expect.objectContaining({ type: "guard", source: "enemy", kind: "boss" }));
     stepBrawl(state, 0.5, { move: 0 });
@@ -130,6 +180,7 @@ describe("story brawl", () => {
     state.enemies = [{ ...state.enemies[0], kind: "boss", name: "Guntur Kabel", hp: 1, maxHp: 1, x: 340, downTime: 0, fleeing: false }];
     state.hero.x = 270;
     stepBrawl(state, 1 / 60, { move: 0, punch: true });
+    stepBrawl(state, 0.1, { move: 0 });
     expect(state.enemies[0].hp).toBe(0);
     expect(state.enemies[0].downTime).toBeGreaterThan(0);
     expect(state.phase).toBe("playing");
@@ -147,6 +198,7 @@ describe("story brawl", () => {
     state.enemies = [child];
     child.x = state.hero.x + 58;
     stepBrawl(state, 1 / 60, { move: 0, punch: true });
+    for (let tick = 0; tick < 6; tick++) stepBrawl(state, 1 / 60, { move: 0 });
     expect(child.fleeing).toBe(true);
     expect(child.downTime).toBe(0);
     const start = child.x;
@@ -159,24 +211,26 @@ describe("story brawl", () => {
 
   it.each(fighterOrder)("lets %s chamber a kick before one hit lands", (id) => {
     const state = createBrawl(id, 0);
+    const motion = heroMelee(id, "kick");
     const preman = state.enemies[0];
     preman.x = state.hero.x + 66;
     preman.attackTimer = 99;
     state.enemies = [preman];
     stepBrawl(state, 1 / 60, { move: 0, kick: true });
     expect(state.hero.action).toBe("kick");
-    expect(kickFrame(state.hero.actionTime)).toBe(0);
+    expect(meleeFrame(motion, state.hero.actionTime)).toBe(0);
     expect(preman.hp).toBe(preman.maxHp);
     expect(state.events).toHaveLength(0);
-    stepBrawl(state, 0.08, { move: 0 });
-    expect(kickFrame(state.hero.actionTime)).toBeLessThan(4);
+    stepBrawl(state, motion.duration - motion.impactRemaining - 1 / 60, { move: 0 });
+    expect(meleeFrame(motion, state.hero.actionTime)).toBe(5);
     expect(preman.hp).toBe(preman.maxHp);
-    stepBrawl(state, 0.05, { move: 0 });
-    expect(kickFrame(state.hero.actionTime)).toBe(4);
+    stepBrawl(state, 1 / 60, { move: 0 });
+    expect(meleeFrame(motion, state.hero.actionTime)).toBe(6);
     expect(preman.hp).toBe(preman.maxHp - 12);
-    expect(state.events.filter((event) => event.type === "attack" && event.move === "kick")).toHaveLength(1);
+    expect(state.events.filter((event) => event.type === "attack" && event.move === "kick"))
+      .toEqual([expect.objectContaining({ kickStyle: heroKickStyle(id) })]);
     stepBrawl(state, 0.1, { move: 0 });
-    expect(kickFrame(state.hero.actionTime)).toBe(5);
+    expect(meleeFrame(motion, state.hero.actionTime)).toBeGreaterThan(6);
     expect(preman.hp).toBe(preman.maxHp - 12);
     expect(state.events.some((event) => event.type === "attack" && event.move === "kick")).toBe(false);
   });
@@ -193,6 +247,7 @@ describe("story brawl", () => {
     const state = createBrawl("raka", 0);
     state.enemies = [{ ...state.enemies[0], hp: 1, x: state.hero.x + 66 }];
     stepBrawl(state, 1 / 60, { move: 0, punch: true });
+    stepBrawl(state, 0.1, { move: 0 });
     expect(state.enemies[0].action).toBe("ko");
     stepBrawl(state, 0.37, { move: 0 });
     expect(state.events.filter((event) => event.type === "land" && event.kind === "preman")).toHaveLength(1);
@@ -247,6 +302,7 @@ describe("story brawl", () => {
     const state = createBrawl("raka", 0);
     state.enemies = [{ ...state.enemies[0], kind, hp: 1, x: state.hero.x + 70 }];
     stepBrawl(state, 1 / 60, { move: 0, punch: true });
+    stepBrawl(state, 0.1, { move: 0 });
     expect(state.events.map((event) => event.type)).toEqual(["attack", "ko"]);
     expect(state).not.toHaveProperty("drops");
   });
@@ -337,6 +393,7 @@ describe("story brawl", () => {
     const previousHp = enemy.hp;
     stepBrawl(state, 1 / 60, { move: 0, punch: true });
     expect(state.hero.facing).toBe(-1);
+    stepBrawl(state, 0.1, { move: 0 });
     expect(enemy.hp).toBeLessThan(previousHp);
   });
 

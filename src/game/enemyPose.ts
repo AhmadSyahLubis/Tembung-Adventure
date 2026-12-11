@@ -18,9 +18,5 @@ export function enemyPose(enemy: BrawlEnemy): { atlas: boolean; frame: number } 
     return { atlas: true, frame: 0 };
   }
   if (enemy.action === "walk") return { atlas: true, frame: stride };
-  if (enemy.action === "attack") {
-    if (enemy.attackKind === "punch") return { atlas: true, frame: 2 };
-    if (enemy.attackKind === "kick") return { atlas: true, frame: 3 };
-  }
   return { atlas: false, frame: 0 };
 }

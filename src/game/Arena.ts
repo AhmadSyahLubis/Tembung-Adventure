@@ -7,7 +7,7 @@ import { BOCIL_STARTLE_TIME, enemyPose } from "./enemyPose";
 import { fighterAssetId, poseAsset } from "./FighterView";
 import { poseForMotion } from "./spritePose";
 import { WALK_BASELINE, WALK_FRAME_SIZE, walkFrame } from "./walkCycle";
-import { KICK_ART_HEIGHT, KICK_BASELINE, KICK_FRAME_SIZE, kickFrame } from "./kickCycle";
+import { MELEE_ART_HEIGHT, MELEE_BASELINE, MELEE_CELL_SIZE, bossMelee, heroMelee, isMeleeMove, meleeFrame } from "./meleeMotion";
 import { GUARD_ART_HEIGHT, GUARD_BASELINE, GUARD_CELL_SIZE, GUARD_TRANSITION, bossGuardFrame, guardFrame } from "./guardAnimation";
 import { ABILITY_ART_HEIGHT, abilityFrame, bossSkills, isAbility } from "./abilities";
 import { ARENA_FLOOR, ARENA_HEIGHT, ARENA_WIDTH, arenaViewport } from "./arenaViewport";
@@ -64,9 +64,12 @@ export class Arena extends Phaser.Scene {
     this.load.spritesheet(`${id}-skills`, `/game/fighters/skills/${fighterAssetId(id)}.png`, skillCell);
     this.load.spritesheet(`${id}-guard`, `/game/fighters/guard/${fighterAssetId(id)}.png`, guardCell);
     this.load.spritesheet(`${id}-walk`, `/game/fighters/walk/${fighterAssetId(id)}.png`, { frameWidth: WALK_FRAME_SIZE, frameHeight: WALK_FRAME_SIZE });
-    this.load.spritesheet(`${id}-kick-cycle`, `/game/fighters/kick/${fighterAssetId(id)}.png`, { frameWidth: KICK_FRAME_SIZE, frameHeight: KICK_FRAME_SIZE });
-    for (const pose of ["jump", "punch", "ko"] as const) this.load.image(`${id}-${pose}`, poseAsset(id, pose));
-    if (id === "raka") this.load.image(`${id}-kick`, poseAsset(id, "kick"));
+    const meleeCell = { frameWidth: MELEE_CELL_SIZE, frameHeight: MELEE_CELL_SIZE };
+    for (const move of ["punch", "kick"] as const) {
+      this.load.spritesheet(`${id}-${move}-cycle`, `/game/fighters/melee/${fighterAssetId(id)}-${move}.webp`, meleeCell);
+      this.load.spritesheet(`boss-${move}-cycle`, `/game/enemies/melee/${stage.enemyCrew}-${move}.webp`, meleeCell);
+    }
+    for (const pose of ["jump", "ko"] as const) this.load.image(`${id}-${pose}`, poseAsset(id, pose));
   }
 
   create() {
@@ -141,7 +144,9 @@ export class Arena extends Phaser.Scene {
       }
     }
     const color = event.source === "hero" ? fighters[this.options.player].accentRgb : event.kind === "boss" || event.attackKind === "special" ? bosses[this.options.stageIndex].color : 0xf3d6a1;
-    const effect = this.add.graphics().setPosition(event.x, event.type === "shield" ? 390 : 365).setDepth(12);
+    const strikeX = event.kickStyle && event.facing ? event.x + event.facing * 74 : event.x;
+    const effectY = event.type === "shield" ? 390 : event.kickStyle === "high" || event.kickStyle === "spin" ? 312 : 365;
+    const effect = this.add.graphics().setPosition(strikeX, effectY).setDepth(12);
     if (event.type === "shield") effect.lineStyle(5, color, 0.8).strokeEllipse(0, 0, 100, 125);
     else if (["hit", "ko", "guard"].includes(event.type)) {
       effect.lineStyle(5, color, 0.9).strokeCircle(0, 0, event.type === "ko" ? 37 : 23);
@@ -154,6 +159,12 @@ export class Arena extends Phaser.Scene {
       if (stage === 2) { effect.lineBetween(-70, -40, -15, 4).lineBetween(-15, 4, -35, 35).lineBetween(-35, 35, 75, -6); }
       if (stage === 3) { effect.strokeRect(-64, 6, 128, 34).lineBetween(-80, 40, 80, 40); }
       if (stage === 4) { effect.strokeCircle(0, 0, 70).strokeCircle(0, 0, 42).strokeCircle(0, 0, 18); }
+    } else if (event.kickStyle === "spin" || event.kickStyle === "high") {
+      const direction = event.facing ?? 1;
+      effect.lineStyle(4, 0xfff4df, 0.72);
+      effect.beginPath();
+      effect.arc(-26 * direction, 20, 36, Math.PI * (direction === 1 ? 1.26 : 1.1), Math.PI * (direction === 1 ? 1.9 : 1.74));
+      effect.strokePath();
     } else effect.lineStyle(4, 0xffffff, 0.8).strokeEllipse(0, 0, 58, 25);
     this.tweens.add({ targets: effect, alpha: 0, scale: ability ? 1.14 : 1.45, duration: ability === "ultimate" ? 620 : ability ? 380 : 220, onComplete: () => effect.destroy() });
   }
@@ -165,15 +176,15 @@ export class Arena extends Phaser.Scene {
     const useKo = down && t >= 0.48;
     const pose = useKo ? "ko" : poseForMotion(hero.action === "ko" ? "hurt" : hero.action, hero.y, hero.id);
     const walking = pose === "walk";
-    const kicking = !down && hero.action === "kick";
+    const melee = !down && isMeleeMove(hero.action) ? hero.action : null;
     const guardStep = Math.min(delta, 80) / (1000 * GUARD_TRANSITION);
     this.heroGuard = Phaser.Math.Clamp(this.heroGuard + (hero.guarding && !down ? guardStep : -guardStep), 0, 1);
     const guarding = !down && (hero.action === "guard" || hero.action === "idle") && this.heroGuard > 0;
     const cast = !down && hero.action === hero.cast?.move ? hero.cast : undefined;
-    const texture = `${hero.id}-${cast ? "skills" : guarding ? "guard" : kicking ? "kick-cycle" : pose}`;
-    const frame = cast ? abilityFrame(cast, hero.actionTime) : guarding ? guardFrame(this.heroGuard) : kicking ? kickFrame(hero.actionTime) : walking ? walkFrame(hero.travelDistance) : undefined;
+    const texture = `${hero.id}-${cast ? "skills" : guarding ? "guard" : melee ? `${melee}-cycle` : pose}`;
+    const frame = cast ? abilityFrame(cast, hero.actionTime) : guarding ? guardFrame(this.heroGuard) : melee ? meleeFrame(heroMelee(hero.id, melee), hero.actionTime) : walking ? walkFrame(hero.travelDistance) : undefined;
     if (this.hero.texture.key !== texture) {
-      const canBlend = frame === undefined && !/-(walk|skills|kick-cycle|guard)$/.test(this.hero.texture.key);
+      const canBlend = frame === undefined && !/-(walk|skills|punch-cycle|kick-cycle|guard)$/.test(this.hero.texture.key);
       if (canBlend) this.heroPrevious.setTexture(this.hero.texture.key);
       this.heroFade = canBlend ? 0.1 : 0;
       this.hero.setTexture(texture, frame);
@@ -188,8 +199,8 @@ export class Arena extends Phaser.Scene {
     const landing = walking ? 0 : hero.landingTime / 0.16;
     const crouch = hero.action === "crouch" ? 1 : 0;
     this.heroCrouch = Phaser.Math.Linear(this.heroCrouch, crouch, Math.min(1, delta / 65));
-    const artHeight = cast ? ABILITY_ART_HEIGHT : guarding ? GUARD_ART_HEIGHT : kicking ? KICK_ART_HEIGHT : this.hero.height;
-    const baseline = guarding ? GUARD_BASELINE / GUARD_CELL_SIZE : kicking ? KICK_BASELINE / KICK_FRAME_SIZE : frame !== undefined ? WALK_BASELINE / WALK_FRAME_SIZE : 1;
+    const artHeight = cast ? ABILITY_ART_HEIGHT : guarding ? GUARD_ART_HEIGHT : melee ? MELEE_ART_HEIGHT : this.hero.height;
+    const baseline = guarding ? GUARD_BASELINE / GUARD_CELL_SIZE : melee ? MELEE_BASELINE / MELEE_CELL_SIZE : frame !== undefined ? WALK_BASELINE / WALK_FRAME_SIZE : 1;
     const baseScale = useKo ? 222 / this.hero.width : height / artHeight;
     const x = hero.x + (down ? hero.facing * 17 * tumble : 0);
     const y = ARENA_FLOOR - hero.y - bounce + (useKo ? 5 : 0);
@@ -229,16 +240,18 @@ export class Arena extends Phaser.Scene {
     }
     const pose = enemyPose(enemy);
     const guarding = enemy.kind === "boss" && enemy.action === "guard";
+    const melee = enemy.kind === "boss" && enemy.action === "attack" && isMeleeMove(enemy.attackKind) ? enemy.attackKind : null;
     if (enemy.cast) image.setTexture("boss-skills", abilityFrame(enemy.cast, enemy.actionTime));
     else if (guarding) image.setTexture("boss-guard", bossGuardFrame(enemy.actionTime));
+    else if (melee) image.setTexture(`boss-${melee}-cycle`, meleeFrame(bossMelee(this.options.stageIndex, melee), enemy.actionTime));
     else if (pose.atlas) image.setTexture(`${enemy.kind}-moves`, pose.frame);
     else image.setTexture(enemy.kind);
-    image.setOrigin(0.5, enemy.cast ? WALK_BASELINE / WALK_FRAME_SIZE : guarding ? GUARD_BASELINE / GUARD_CELL_SIZE : pose.atlas ? 0.94 : 1);
+    image.setOrigin(0.5, enemy.cast ? WALK_BASELINE / WALK_FRAME_SIZE : guarding ? GUARD_BASELINE / GUARD_CELL_SIZE : melee ? MELEE_BASELINE / MELEE_CELL_SIZE : pose.atlas ? 0.94 : 1);
     const breath = enemy.kind === "boss" && enemy.action === "idle" ? Math.sin(time * 0.0032) * 0.012 : 0;
-    const scale = height / (enemy.cast ? ABILITY_ART_HEIGHT : guarding ? GUARD_ART_HEIGHT : image.height) * (pose.atlas ? 1.13 : 1);
-    const thrust = enemy.action === "attack" && !enemy.cast ? Math.sin((1 - enemy.actionTime / 0.42) * Math.PI) * (enemy.attackKind === "kick" ? 12 : 8) : 0;
+    const scale = height / (enemy.cast ? ABILITY_ART_HEIGHT : guarding ? GUARD_ART_HEIGHT : melee ? MELEE_ART_HEIGHT : image.height) * (pose.atlas && !melee ? 1.13 : 1);
+    const thrust = enemy.action === "attack" && !enemy.cast && !melee ? Math.sin((1 - enemy.actionTime / 0.42) * Math.PI) * (enemy.attackKind === "kick" ? 12 : 8) : 0;
     image.setScale(scale * (1 - breath / 2), scale * (1 + breath)).setFlipX(enemy.facing === -1).setPosition(enemy.x + enemy.facing * thrust, ARENA_FLOOR);
-    image.setRotation(enemy.action === "hurt" ? -enemy.facing * 0.13 : enemy.action === "attack" ? enemy.facing * 0.045 : 0);
+    image.setRotation(enemy.action === "hurt" ? -enemy.facing * 0.13 : enemy.action === "attack" && !melee ? enemy.facing * 0.045 : 0);
     const escapeAlpha = Math.max(0, 1 - Math.max(0, enemy.actionTime - BOCIL_STARTLE_TIME) / (0.8 - BOCIL_STARTLE_TIME));
     image.setAlpha(enemy.fleeing ? escapeAlpha : enemy.hitFlash > 0 ? 0.65 : 1);
     shadow.setPosition(enemy.x, 465).setScale(1).setAlpha(enemy.fleeing ? 0.35 * escapeAlpha : 0.5);
