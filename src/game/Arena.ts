@@ -10,6 +10,7 @@ import { WALK_BASELINE, WALK_FRAME_SIZE, walkFrame } from "./walkCycle";
 import { KICK_ART_HEIGHT, KICK_BASELINE, KICK_FRAME_SIZE, kickFrame } from "./kickCycle";
 import { GUARD_ART_HEIGHT, GUARD_BASELINE, GUARD_CELL_SIZE, GUARD_TRANSITION, bossGuardFrame, guardFrame } from "./guardAnimation";
 import { ABILITY_ART_HEIGHT, abilityFrame, bossSkills, isAbility } from "./abilities";
+import { ARENA_FLOOR, ARENA_HEIGHT, ARENA_WIDTH, arenaViewport } from "./arenaViewport";
 import { EFFECT_BASELINE, EFFECT_CELL_SIZE, abilityEffect } from "./abilityEffects";
 import { ENEMY_FALL_ART_HEIGHT, ENEMY_FALL_BASELINE, ENEMY_FALL_CELL_SIZE, bossDefeatArt, enemyFallPose } from "./enemyDefeat";
 
@@ -69,13 +70,22 @@ export class Arena extends Phaser.Scene {
   }
 
   create() {
-    this.cameras.main.setBackgroundColor("#1d202a");
-    this.add.image(480, 270, "stage").setDisplaySize(960, 540).setDepth(0);
+    const camera = this.cameras.main.setBackgroundColor("#1d202a");
+    const backdrop = this.add.image(ARENA_WIDTH / 2, ARENA_HEIGHT / 2, "stage").setDepth(0);
     const shade = this.add.graphics().setDepth(1);
-    shade.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.04, 0.04, 0.25, 0.25).fillRect(0, 340, 960, 200);
+    const resizeArena = ({ width, height }: Phaser.Structs.Size) => {
+      const view = arenaViewport(width, height);
+      camera.setSize(width, height).centerOn(ARENA_WIDTH / 2, ARENA_HEIGHT / 2);
+      backdrop.setY(view.backdropY).setDisplaySize(view.backdropWidth, view.backdropHeight);
+      shade.clear().fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.04, 0.04, 0.25, 0.25)
+        .fillRect(view.left, 340, width, view.top + height - 340);
+    };
+    resizeArena(this.scale.gameSize);
+    this.scale.on(Phaser.Scale.Events.RESIZE, resizeArena);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, resizeArena));
     this.heroShadow = this.add.ellipse(210, 465, 95, 16, 0x05070b, 0.55).setDepth(2);
-    this.hero = this.add.image(210, 458, `${this.options.player}-idle`).setOrigin(0.5, 1).setDepth(5);
-    this.heroPrevious = this.add.image(210, 458, `${this.options.player}-idle`).setOrigin(0.5, 1).setDepth(4.9).setAlpha(0);
+    this.hero = this.add.image(210, ARENA_FLOOR, `${this.options.player}-idle`).setOrigin(0.5, 1).setDepth(5);
+    this.heroPrevious = this.add.image(210, ARENA_FLOOR, `${this.options.player}-idle`).setOrigin(0.5, 1).setDepth(4.9).setAlpha(0);
     this.bossWarning = this.add.graphics().setDepth(3);
     this.bossCue = this.add.text(480, 218, "", { fontFamily: "Arial Black, sans-serif", fontSize: "19px", color: "#fff0c9", stroke: "#131923", strokeThickness: 5 }).setOrigin(0.5).setDepth(13).setVisible(false);
     this.banner = this.add.text(480, 166, "GELOMBANG 1 / 4", { fontFamily: "Arial Black, sans-serif", fontSize: "25px", color: "#fff5d9", stroke: "#15202a", strokeThickness: 6 }).setOrigin(0.5).setDepth(20);
@@ -182,7 +192,7 @@ export class Arena extends Phaser.Scene {
     const baseline = guarding ? GUARD_BASELINE / GUARD_CELL_SIZE : kicking ? KICK_BASELINE / KICK_FRAME_SIZE : frame !== undefined ? WALK_BASELINE / WALK_FRAME_SIZE : 1;
     const baseScale = useKo ? 222 / this.hero.width : height / artHeight;
     const x = hero.x + (down ? hero.facing * 17 * tumble : 0);
-    const y = 458 - hero.y - bounce + (useKo ? 5 : 0);
+    const y = ARENA_FLOOR - hero.y - bounce + (useKo ? 5 : 0);
     const tilt = useKo ? 0 : down ? hero.facing * 1.2 * tumble : hero.y > 0 ? hero.facing * Math.max(-0.08, Math.min(0.08, hero.vy / 5000)) : hero.action === "hurt" ? -hero.facing * 0.1 : 0;
     this.hero.setOrigin(0.5, baseline).setScale(baseScale * (1 + landing * 0.1 + this.heroCrouch * 0.04), baseScale * (1 - landing * 0.12 - this.heroCrouch * 0.16)).setFlipX(hero.facing === -1).setPosition(x, y).setRotation(tilt);
     const fadeStrength = 0.65;
@@ -196,8 +206,8 @@ export class Arena extends Phaser.Scene {
     let view = this.enemyViews.get(enemy.id);
     if (!view) {
       const image = enemy.kind === "boss"
-        ? this.add.image(enemy.x, 458, "boss")
-        : this.add.image(enemy.x, 458, `${enemy.kind}-moves`, 0);
+        ? this.add.image(enemy.x, ARENA_FLOOR, "boss")
+        : this.add.image(enemy.x, ARENA_FLOOR, `${enemy.kind}-moves`, 0);
       view = { shadow: this.add.ellipse(enemy.x, 465, enemy.kind === "boss" ? 125 : 86, 14, 0x05070b, 0.5).setDepth(2), image: image.setDepth(4), bar: this.add.graphics().setDepth(8) };
       this.enemyViews.set(enemy.id, view);
     }
@@ -208,7 +218,7 @@ export class Arena extends Phaser.Scene {
       const alpha = enemy.kind === "boss" ? 1 : Math.max(0.42, 1 - Math.max(0, enemy.downTime - 0.7) * 0.8);
       image.setTexture(`${enemy.kind}-fall`, fall.frame)
         .setOrigin(0.5, ENEMY_FALL_BASELINE / ENEMY_FALL_CELL_SIZE)
-        .setPosition(fall.x, 458)
+        .setPosition(fall.x, ARENA_FLOOR)
         .setScale(height / ENEMY_FALL_ART_HEIGHT)
         .setFlipX(enemy.facing === -1)
         .setRotation(0)
@@ -227,7 +237,7 @@ export class Arena extends Phaser.Scene {
     const breath = enemy.kind === "boss" && enemy.action === "idle" ? Math.sin(time * 0.0032) * 0.012 : 0;
     const scale = height / (enemy.cast ? ABILITY_ART_HEIGHT : guarding ? GUARD_ART_HEIGHT : image.height) * (pose.atlas ? 1.13 : 1);
     const thrust = enemy.action === "attack" && !enemy.cast ? Math.sin((1 - enemy.actionTime / 0.42) * Math.PI) * (enemy.attackKind === "kick" ? 12 : 8) : 0;
-    image.setScale(scale * (1 - breath / 2), scale * (1 + breath)).setFlipX(enemy.facing === -1).setPosition(enemy.x + enemy.facing * thrust, 458);
+    image.setScale(scale * (1 - breath / 2), scale * (1 + breath)).setFlipX(enemy.facing === -1).setPosition(enemy.x + enemy.facing * thrust, ARENA_FLOOR);
     image.setRotation(enemy.action === "hurt" ? -enemy.facing * 0.13 : enemy.action === "attack" ? enemy.facing * 0.045 : 0);
     const escapeAlpha = Math.max(0, 1 - Math.max(0, enemy.actionTime - BOCIL_STARTLE_TIME) / (0.8 - BOCIL_STARTLE_TIME));
     image.setAlpha(enemy.fleeing ? escapeAlpha : enemy.hitFlash > 0 ? 0.65 : 1);

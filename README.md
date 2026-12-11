@@ -65,7 +65,7 @@ Masing-masing stage punya musik dan kostum kru sendiri. Latar Kualanamu mengambi
 | Ultimate | `O` | RB (R1) |
 | Jeda | `Esc` | Tombol **Jeda** di layar |
 
-Di HP, putar layar ke **landscape** saat diminta. Kalau layar kembali tegak saat bertarung, permainan dijeda sampai layar mendatar lagi. Pakai D-pad di kiri dan tombol pukul, tendang, serta tahan di kanan. Ketuk kartu jurus langsung untuk memakainya. Gunakan **Layar penuh** jika tombolnya tersedia. Musik mulai setelah interaksi pertama dan bisa diatur lewat tombol **Suara**.
+Di HP, putar layar ke **landscape** saat diminta. Kalau layar kembali tegak saat bertarung, permainan dijeda sampai layar mendatar lagi. Pakai D-pad di kiri dan tombol pukul, tendang, serta tahan di kanan. Ketuk kartu jurus langsung untuk memakainya. Tekan **Layar penuh** supaya arena mengisi layar. Pada browser yang membatasi fullscreen, arena mengisi ruang halaman yang tersedia. Musik mulai setelah interaksi pertama dan bisa diatur lewat tombol **Suara**.
 
 ![Cuplikan Fatih di arena Simpang Beo pada layar HP mendatar, dengan D-pad di kiri dan kartu jurus di bawah](docs/media/gameplay-hp.jpg)
 

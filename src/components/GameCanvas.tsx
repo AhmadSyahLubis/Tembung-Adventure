@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties, type PointerEvent } from "react";
 import { abilityIds } from "@/game/abilities";
+import { ARENA_HEIGHT, ARENA_WIDTH } from "@/game/arenaViewport";
 import type { FighterId } from "@/game/combat";
 import type { BrawlEvent, BrawlHero, BrawlState } from "@/game/brawl";
 import { fighters } from "@/game/data";
@@ -62,19 +63,20 @@ export function GameCanvas(props: Props) {
   useEffect(() => {
     let active = true;
     let game: import("phaser").Game | null = null;
+    let observer: ResizeObserver | undefined;
     async function boot() {
       const [Phaser, { Arena }] = await Promise.all([import("phaser"), import("@/game/Arena")]);
       if (!active || !mount.current) return;
       game = new Phaser.Game({
         type: Phaser.AUTO,
         parent: mount.current,
-        width: 960,
-        height: 540,
+        width: ARENA_WIDTH,
+        height: ARENA_HEIGHT,
         backgroundColor: "#1b1b24",
         pixelArt: true,
         roundPixels: true,
         antialias: false,
-        scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: 960, height: 540 },
+        scale: { mode: Phaser.Scale.EXPAND },
         scene: new Arena({
           player: props.player,
           stageIndex: props.stageIndex,
@@ -87,9 +89,13 @@ export function GameCanvas(props: Props) {
           onFinish: (won) => latest.current.onFinish(won),
         }),
       });
+      observer = new ResizeObserver(() => {
+        if (game?.isBooted && game.scale.getParentBounds()) game.scale.refresh();
+      });
+      observer.observe(mount.current);
     }
     void boot();
-    return () => { active = false; game?.destroy(true); };
+    return () => { active = false; observer?.disconnect(); game?.destroy(true); };
   }, [props.player, props.stageIndex, props.difficulty]);
 
   const touch = (key: TouchButton, down: boolean) => hub.current?.touch(key, down);

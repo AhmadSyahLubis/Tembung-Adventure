@@ -26,9 +26,9 @@ export function GameApp() {
   const [paused, setPaused] = useState(false);
   const [needsLandscape, setNeedsLandscape] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
-  const [fullscreen, setFullscreen] = useState(false);
-  const [fullscreenNotice, setFullscreenNotice] = useState("");
+  const [nativeFullscreen, setNativeFullscreen] = useState(false);
+  const [viewportFullscreen, setViewportFullscreen] = useState(false);
+  const fullscreen = nativeFullscreen || viewportFullscreen;
   const [fightKey, setFightKey] = useState(0);
   const [storyBeat, setStoryBeat] = useState<"arrival" | "boss-defeat">("arrival");
   const [storyLine, setStoryLine] = useState(0);
@@ -86,17 +86,20 @@ export function GameApp() {
   }, []);
 
   useEffect(() => {
-    setFullscreenAvailable(document.fullscreenEnabled);
-    const syncFullscreen = () => setFullscreen(document.fullscreenElement === screenRoot.current && screenRoot.current !== null);
+    const syncFullscreen = () => setNativeFullscreen(document.fullscreenElement === screenRoot.current && screenRoot.current !== null);
     document.addEventListener("fullscreenchange", syncFullscreen);
     return () => document.removeEventListener("fullscreenchange", syncFullscreen);
   }, []);
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.code === "Escape" && screen === "fight" && !dialogueOpen && !needsLandscape) setPaused((value) => !value); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code !== "Escape" || screen !== "fight" || needsLandscape) return;
+      if (viewportFullscreen) setViewportFullscreen(false);
+      else if (!nativeFullscreen && !dialogueOpen) setPaused((value) => !value);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [screen, dialogueOpen, needsLandscape]);
+  }, [screen, dialogueOpen, needsLandscape, nativeFullscreen, viewportFullscreen]);
 
   const toggleSound = () => {
     const next = !muted;
@@ -108,16 +111,21 @@ export function GameApp() {
   const toggleFullscreen = async () => {
     const root = screenRoot.current;
     if (!root) return;
-    setFullscreenNotice("");
-    try {
-      if (document.fullscreenElement === root) await document.exitFullscreen();
-      else await root.requestFullscreen();
-    } catch {
-      setFullscreenNotice("Browser belum bisa membuka layar penuh.");
+    if (document.fullscreenElement === root) {
+      await document.exitFullscreen();
+      return;
     }
+    if (viewportFullscreen) {
+      setViewportFullscreen(false);
+      return;
+    }
+    if (document.fullscreenEnabled) {
+      await root.requestFullscreen().catch(() => setViewportFullscreen(true));
+      return;
+    }
+    setViewportFullscreen(true);
   };
   const beginFight = (index: number) => {
-    setFullscreenNotice("");
     dialogueWave.current = 0;
     setStageIndex(index); setSnapshot(null); setWon(false); setPaused(false); setDialogueOpen(false); setContinueToken(0); setFightKey((key) => key + 1); setScreen("fight");
   };
@@ -216,7 +224,7 @@ export function GameApp() {
 
     {screen === "story" && <StoryView scene={fullScene} lineIndex={storyLine} onNext={advanceStory} onSkip={closeStory} />}
 
-    {screen === "fight" && <section className="fight-screen">
+    {screen === "fight" && <section className="fight-screen" data-fullscreen={fullscreen}>
       <img className="fight-backdrop" src={currentStage.image} alt="" />
       <div className="fight-board">
         <GameCanvas key={fightKey} player={player} stageIndex={stageIndex} difficulty={difficulty} paused={paused || needsLandscape} continueToken={continueToken} hero={snapshot?.hero} controlsLocked={paused || dialogueOpen || needsLandscape} onSnapshot={onGameSnapshot} onEvent={(event, fighter) => audio.current?.play(event, fighter)} onFinish={finishFight} />
@@ -224,7 +232,7 @@ export function GameApp() {
           <button type="button" className="back-button" onClick={() => { setPaused(false); setScreen("map"); }}>← Peta</button>
           <span className="fight-location">{currentStage.name}</span>
           <div className="fight-actions">
-            {fullscreenAvailable && <button type="button" className="arena-fullscreen" onClick={toggleFullscreen} aria-label={fullscreen ? "Keluar layar penuh" : "Layar penuh"} aria-pressed={fullscreen}><span aria-hidden="true">⛶</span><span>{fullscreen ? "Perkecil" : "Layar penuh"}</span></button>}
+            <button type="button" className="arena-fullscreen" onClick={toggleFullscreen} aria-label={fullscreen ? "Keluar layar penuh" : "Layar penuh"} aria-pressed={fullscreen}><span aria-hidden="true">⛶</span><span>{fullscreen ? "Perkecil" : "Layar penuh"}</span></button>
             <button type="button" className="icon-button" onClick={toggleSound} aria-label="Suara">{muted ? "♪̸" : "♪"}</button>
             <button type="button" className="icon-button" disabled={dialogueOpen} onClick={() => setPaused((value) => !value)} aria-label={paused ? "Lanjut permainan" : "Jeda permainan"}>Ⅱ</button>
           </div>
@@ -234,7 +242,6 @@ export function GameApp() {
         {paused && <div className="pause-overlay"><p className="eyebrow">JEDA</p><h2>Tarik napas.</h2><button type="button" className="primary-button" onClick={() => setPaused(false)}>Lanjut <span>→</span></button><button type="button" className="secondary-button" onClick={() => { setPaused(false); setScreen("map"); }}>Keluar arena</button></div>}
         {dialogueOpen && snapshot?.phase === "dialogue" && <StoryView scene={waveScene} lineIndex={dialogueLine} onNext={advanceWaveDialogue} onSkip={() => { setDialogueOpen(false); setContinueToken((token) => token + 1); }} overlay />}
         <div className="fight-bottom">A/D jalan · W lompat · J pukul · K tendang · L tahan</div>
-        {fullscreenNotice && <p className="fullscreen-notice" role="status">{fullscreenNotice}</p>}
       </div>
     </section>}
 
