@@ -37,7 +37,7 @@ Gambar dalam folder ini dibuat khusus untuk Tembung Adventure menggunakan **imag
 | Pose jurus bos | `concept/enemies/boss-{peluit,rawa,kabel,peti,gema}-attack.png` | Frame serang khas bos dengan transisi blend |
 | Senjata | [Golok](concept/weapons/golok.svg), [pentungan](concept/weapons/pentungan.svg) | Arsip SVG |
 
-Pose hero, musuh, dan senjata tambahan dibuat dengan mengedit aset konsep orisinal masing-masing melalui imagegen agar identitas visual tetap konsisten. PNG hero/bos memakai transparansi; dua SVG senjata dibuat langsung sebagai vektor. Musik dan efek suara dibuat prosedural melalui Web Audio dan tidak memakai file pihak ketiga.
+Pose hero, musuh, dan senjata tambahan dibuat dengan mengedit aset konsep orisinal masing-masing melalui imagegen agar identitas visual tetap konsisten. PNG hero dan bos memakai transparansi. Dua SVG senjata dibuat langsung sebagai vektor. Musik stage dan efek suara disintesis melalui Web Audio. [Lagu tema lobi Hei, Tembung!](hei-tembung.md) diputar dari MP3 lokal.
 
 ### Kostum kroco per stage
 

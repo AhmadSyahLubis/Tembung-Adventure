@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { GameCanvas } from "./GameCanvas";
 import { StoryView } from "./StoryView";
 import { bossSkills } from "@/game/abilities";
-import { GameAudio } from "@/game/audio";
+import { GameAudio, type LobbyPlayback } from "@/game/audio";
 import type { FighterId } from "@/game/combat";
 import type { BrawlState } from "@/game/brawl";
 import { bosses, endings, fighterOrder, fighters, gameCredits, stages } from "@/game/data";
@@ -26,6 +26,7 @@ export function GameApp() {
   const [paused, setPaused] = useState(false);
   const [needsLandscape, setNeedsLandscape] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [lobbyPlayback, setLobbyPlayback] = useState<LobbyPlayback>("idle");
   const [nativeFullscreen, setNativeFullscreen] = useState(false);
   const [viewportFullscreen, setViewportFullscreen] = useState(false);
   const fullscreen = nativeFullscreen || viewportFullscreen;
@@ -49,7 +50,7 @@ export function GameApp() {
     setDifficulty(options.find((level) => level === savedDifficulty) ?? "normal");
     const audioMuted = localStorage.getItem("gema-muted") === "1";
     setMuted(audioMuted);
-    const gameAudio = new GameAudio();
+    const gameAudio = new GameAudio(setLobbyPlayback);
     audio.current = gameAudio;
     gameAudio.setMuted(audioMuted);
     const startAudio = () => gameAudio.start();
@@ -65,7 +66,9 @@ export function GameApp() {
 
   useEffect(() => {
     const playingStage = screen === "story" || screen === "fight" || screen === "result";
-    audio.current?.setScene(playingStage ? stageIndex : null, needsLandscape || (playingStage && (screen !== "fight" || paused || dialogueOpen)));
+    const inLobby = screen === "home" || screen === "select" || screen === "map" || screen === "settings";
+    const subdued = needsLandscape || (playingStage && (screen !== "fight" || paused || dialogueOpen));
+    audio.current?.setScene(playingStage ? stageIndex : null, subdued, inLobby);
   }, [screen, stageIndex, paused, dialogueOpen, needsLandscape]);
 
   useEffect(() => {
@@ -101,12 +104,25 @@ export function GameApp() {
     return () => window.removeEventListener("keydown", onKey);
   }, [screen, dialogueOpen, needsLandscape, nativeFullscreen, viewportFullscreen]);
 
+  const setSoundMuted = (silent: boolean) => {
+    setMuted(silent);
+    localStorage.setItem("gema-muted", silent ? "1" : "0");
+    audio.current?.setMuted(silent);
+  };
   const toggleSound = () => {
-    const next = !muted;
-    setMuted(next);
-    localStorage.setItem("gema-muted", next ? "1" : "0");
-    audio.current?.setMuted(next);
-    if (!next) audio.current?.start();
+    setSoundMuted(!muted);
+    if (muted) audio.current?.start();
+  };
+  const lobbySoundLabel = lobbyPlayback === "playing" ? "Matikan suara"
+    : lobbyPlayback === "loading" ? "Memuat lagu…"
+    : lobbyPlayback === "unavailable" ? "Coba putar lagi" : "Putar lagu";
+  const toggleLobbySound = () => {
+    if (lobbyPlayback === "playing") {
+      setSoundMuted(true);
+      return;
+    }
+    setSoundMuted(false);
+    audio.current?.playLobby();
   };
   const toggleFullscreen = async () => {
     const root = screenRoot.current;
@@ -189,7 +205,10 @@ export function GameApp() {
       <img className="home-cover" src="/game/home/simpang-beo-cover.png" alt="" fetchPriority="high" />
       <header className="home-nav">
         <span className="home-stamp" aria-hidden="true">TA</span>
-        <button className="home-settings" type="button" onClick={() => setScreen("settings")}><span aria-hidden="true">⚙</span> Pengaturan</button>
+        <div className="home-actions">
+          <button className="home-settings" type="button" onClick={toggleLobbySound} aria-busy={lobbyPlayback === "loading"}>{lobbySoundLabel}</button>
+          <button className="home-settings" type="button" onClick={() => setScreen("settings")}><span aria-hidden="true">⚙</span> Pengaturan</button>
+        </div>
       </header>
       <div className="home-copy">
         <p className="home-location">Deli Serdang</p>
@@ -200,12 +219,12 @@ export function GameApp() {
       </div>
     </section>}
 
-    {screen === "select" && <section className="panel-screen select-screen"><div className="screen-head"><button type="button" className="back-button" onClick={() => setScreen("home")}>← Kembali</button><span>PILIH PAHLAWAN</span><button type="button" className="icon-button" onClick={toggleSound} aria-label="Suara">{muted ? "♪̸" : "♪"}</button></div>
+    {screen === "select" && <section className="panel-screen select-screen"><div className="screen-head"><button type="button" className="back-button" onClick={() => setScreen("home")}>← Kembali</button><span>PILIH PAHLAWAN</span><button type="button" className="icon-button" onClick={toggleLobbySound} aria-label={lobbySoundLabel} title={lobbySoundLabel}>{lobbyPlayback === "playing" ? "♪" : "♪̸"}</button></div>
       <div className="section-intro"><p className="eyebrow">MODE CERITA</p><h2>Pilih siapa yang<br /><em>maju duluan.</em></h2><p>Lima jagoan, lima tempat. Tiap jagoan punya tiga skill, satu ultimate, dan elemen sendiri.</p></div>
       <div className="fighter-grid">{fighterOrder.map((id, index) => <button type="button" key={id} className="fighter-card" onClick={() => { setPlayer(id); setScreen("map"); }} style={{ ["--fighter-accent" as string]: fighters[id].accent }}><span className="fighter-index">0{index + 1} / {fighters[id].element}</span><img src={fighters[id].portrait} alt={`Ilustrasi ${fighters[id].name}`} /><span className="fighter-info"><strong>{fighters[id].name}</strong><small>{fighters[id].epithet}</small></span><span className="fighter-arrow">↗</span></button>)}</div>
     </section>}
 
-    {screen === "map" && <section className="panel-screen map-screen"><div className="screen-head"><button type="button" className="back-button" onClick={() => setScreen("select")}>← Petarung</button><span>PETA CERITA</span><button type="button" className="icon-button" onClick={toggleSound} aria-label="Suara">{muted ? "♪̸" : "♪"}</button></div>
+    {screen === "map" && <section className="panel-screen map-screen"><div className="screen-head"><button type="button" className="back-button" onClick={() => setScreen("select")}>← Petarung</button><span>PETA CERITA</span><button type="button" className="icon-button" onClick={toggleLobbySound} aria-label={lobbySoundLabel} title={lobbySoundLabel}>{lobbyPlayback === "playing" ? "♪" : "♪̸"}</button></div>
       <div className="section-intro compact"><p className="eyebrow">{currentFighter.name} / {currentFighter.element}</p><h2>Lima tempat. <em>Lima bos.</em></h2><p>Bereskan tiga gelombang anak buah, baru bosnya muncul. Menang di sini, lanjut ke tempat berikutnya.</p></div>
       <fieldset className="difficulty-picker">
         <legend>Tingkat kesulitan</legend>

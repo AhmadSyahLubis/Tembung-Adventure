@@ -5,6 +5,9 @@ import { elementalCues, fighterSound, stageSound } from "./elementSound";
 import { lobbyMusic, musicNotes, noteFrequency, stageMusic } from "./music";
 
 const musicLevel = (subdued: boolean) => subdued ? 0.25 : 0.68;
+const lobbySongUrl = "/game/audio/hei-tembung.mp3?v=2";
+const musicFadeTime = 0.42;
+export type LobbyPlayback = "idle" | "loading" | "playing" | "unavailable";
 
 export class GameAudio {
   private context: AudioContext | null = null;
@@ -15,15 +18,23 @@ export class GameAudio {
   private nextNote = 0;
   private step = 0;
   private stage: number | null = null;
+  private playLobbySong = true;
   private subdued = false;
   private muted = false;
   private noiseBuffer: AudioBuffer | null = null;
+  private lobbyBuffer: AudioBuffer | null = null;
+  private lobbyLoad: AbortController | null = null;
+  private lobbySource: AudioBufferSourceNode | null = null;
+  private lobbyFailed = false;
+
+  constructor(private readonly onLobbyPlayback: (status: LobbyPlayback) => void) {}
 
   start() {
     if (typeof AudioContext === "undefined") return;
     if (!this.context) {
       const context = new AudioContext();
       this.context = context;
+      context.onstatechange = () => this.reportLobbyPlayback();
       this.master = context.createGain();
       this.master.gain.value = this.muted ? 0 : 0.85;
       const compressor = context.createDynamicsCompressor();
@@ -42,12 +53,13 @@ export class GameAudio {
       this.restartMusic();
       this.musicTimer = window.setInterval(() => this.scheduleMusic(), 25);
     }
-    if (this.context.state === "suspended") void this.context.resume().catch(() => {});
+    if (this.context.state !== "running" && this.context.state !== "closed") void this.context.resume().catch(() => {});
   }
 
-  setScene(stage: number | null, subdued: boolean) {
-    if (stage !== this.stage) {
+  setScene(stage: number | null, subdued: boolean, playLobbySong: boolean) {
+    if (stage !== this.stage || playLobbySong !== this.playLobbySong) {
       this.stage = stage;
+      this.playLobbySong = playLobbySong;
       this.restartMusic();
     }
     if (subdued !== this.subdued) {
@@ -59,6 +71,22 @@ export class GameAudio {
   setMuted(muted: boolean) {
     this.muted = muted;
     this.fade(this.master, muted ? 0 : 0.85, 0.015);
+    this.reportLobbyPlayback();
+  }
+
+  playLobby() {
+    this.start();
+    if (this.context && this.playLobbySong) void this.loadLobbySong(this.context);
+  }
+
+  private reportLobbyPlayback() {
+    let status: LobbyPlayback = "idle";
+    if (this.playLobbySong && !this.muted) {
+      if (this.lobbySource && this.context?.state === "running") status = "playing";
+      else if (this.lobbyLoad) status = "loading";
+      else if (this.lobbyFailed) status = "unavailable";
+    }
+    this.onLobbyPlayback(status);
   }
 
   private fade(node: GainNode | null, value: number, seconds = 0.07) {
@@ -68,26 +96,73 @@ export class GameAudio {
     node.gain.setTargetAtTime(value, context.currentTime, seconds);
   }
 
+  private async loadLobbySong(context: AudioContext) {
+    if (this.lobbyLoad || this.lobbyBuffer) return;
+    const load = new AbortController();
+    this.lobbyLoad = load;
+    this.lobbyFailed = false;
+    this.reportLobbyPlayback();
+    try {
+      const response = await fetch(lobbySongUrl, { signal: load.signal });
+      if (!response.ok) throw new Error(`Lobby music returned ${response.status}`);
+      const buffer = await context.decodeAudioData(await response.arrayBuffer());
+      if (this.context !== context) return;
+      this.lobbyBuffer = buffer;
+      if (this.playLobbySong) this.restartMusic();
+    } catch {
+      if (!load.signal.aborted) this.lobbyFailed = true;
+    } finally {
+      if (this.lobbyLoad === load) {
+        this.lobbyLoad = null;
+        this.reportLobbyPlayback();
+      }
+    }
+  }
+
   private restartMusic() {
     const context = this.context;
     if (!context || !this.music) return;
     const previous = this.phrase;
     if (previous) {
       this.fade(previous, 0);
-      window.setTimeout(() => previous.disconnect(), 420);
+      window.setTimeout(() => previous.disconnect(), musicFadeTime * 1000);
     }
+    this.lobbySource?.stop(context.currentTime + musicFadeTime);
+    this.lobbySource = null;
     this.phrase = context.createGain();
     this.phrase.gain.value = 0;
     this.phrase.connect(this.music);
     this.fade(this.phrase, 1);
+    if (this.playLobbySong) {
+      if (this.lobbyBuffer) {
+        const source = context.createBufferSource();
+        source.buffer = this.lobbyBuffer;
+        source.loop = true;
+        source.connect(this.phrase);
+        source.start();
+        this.lobbySource = source;
+        this.reportLobbyPlayback();
+        return;
+      }
+      void this.loadLobbySong(context);
+    }
     this.nextNote = context.currentTime + 0.04;
     this.step = 0;
+    this.reportLobbyPlayback();
   }
 
   stop() {
     if (this.musicTimer !== null) window.clearInterval(this.musicTimer);
     this.musicTimer = null;
-    void this.context?.close();
+    this.lobbyLoad?.abort();
+    this.lobbyLoad = null;
+    this.lobbyBuffer = null;
+    this.lobbySource = null;
+    this.lobbyFailed = false;
+    if (this.context) {
+      this.context.onstatechange = null;
+      void this.context.close();
+    }
     this.context = null;
     this.master = null;
     this.music = null;
@@ -135,7 +210,7 @@ export class GameAudio {
   private scheduleMusic() {
     const context = this.context;
     const output = this.phrase;
-    if (context?.state !== "running" || !output) return;
+    if (context?.state !== "running" || !output || this.lobbySource) return;
     const track = this.stage === null ? lobbyMusic : stageMusic[this.stage];
     const interval = 60 / track.bpm / 4;
     if (this.nextNote < context.currentTime) {

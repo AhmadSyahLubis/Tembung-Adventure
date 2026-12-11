@@ -84,6 +84,13 @@
   padding: 0 clamp(20px, 5.5vw, 96px);
 }
 
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .home-stamp {
   padding: 4px 9px;
   border: 2px solid var(--home-paper);

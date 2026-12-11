@@ -44,7 +44,7 @@ Progres disimpan **per jagoan** di browser yang kamu pakai. Gunakan browser dan 
 | [Pajak Gambir](public/game/stages/pajak-gambir.png) | **Damar Peti** | Hantaman petinya masih bisa mengurangi sedikit HP saat ditangkis. |
 | [Kualanamu](public/game/stages/kualanamu.png) | **Arga Gema** | Gelombang suara bisa memberi serangan susulan. |
 
-Lobi dan kelima stage punya musik masing-masing. Dengarkan bunyi tiap jurus: derak api, cipratan air, letikan petir, gemuruh tanah, desau angin, dan pantulan gema. Latar Kualanamu mengambil suasana jalan menuju bandara dari arah Batang Kuis.
+Lagu tema **Hei, Tembung!** diputar di lobi setelah interaksi pertama. Tekan **Putar lagu** di beranda jika lagu belum terdengar. Tiap stage punya musik sendiri, dan bunyi jurus mengikuti elemennya. Latar Kualanamu mengambil suasana jalan menuju bandara dari arah Batang Kuis. [Lirik lagu lobi](assets/hei-tembung.md)
 
 ## Tingkat kesulitan
 
