@@ -8,6 +8,7 @@ import { WALK_STEP_DISTANCE } from "./walkCycle";
 import { abilityIds, bossSkills, isAbility, type AbilityCast, type AbilityId } from "./abilities";
 import { ENEMY_LAND_TIME, enemyFallPose } from "./enemyDefeat";
 import { BOCIL_STARTLE_TIME } from "./enemyPose";
+import { HERO_DEFEAT_TIME } from "./heroDefeat";
 
 export type EnemyAttackKind = "punch" | "kick" | "special";
 export type BrawlEvent = { type: "attack" | "charge" | "hit" | "guard" | "jump" | "land" | "step" | "ko" | "shield" | "dash" | "wave" | "flee"; x: number; move?: Move; source: "hero" | "enemy"; kind?: EnemyKind; attackKind?: EnemyAttackKind; kickStyle?: KickStyle; meleeSide?: MeleeSide; finisher?: MeleeCombo; facing?: 1 | -1; radius?: number };
@@ -26,6 +27,7 @@ const minionNames = ["Anak Peluit", "Penjaga Kanal", "Kroco Kabel", "Penagih Pas
 const BOSS_GUARD_TRIGGER_TIME = 0.64;
 const HERO_BUFFER_WINDOW = 0.65;
 const HERO_COMBO_WINDOW = 0.52;
+const HERO_GRAVITY = 1250;
 const bossComboByStage: readonly MeleeCombo[] = ["push", "sweep", "stagger", "push", "sweep"];
 
 function spawnWave(state: BrawlState, wave: number) {
@@ -258,15 +260,20 @@ export function stepBrawl(state: BrawlState, dt: number, controls: Controls): vo
     hero.hp = Math.max(0, hero.hp - Math.round(4 * rules.enemyDamage));
     hero.hitFlash = 0.2;
     hero.invulnerableTime = 0.4;
-    state.events.push({ type: "hit", x: hero.x, source: "hero", kind: "boss" });
+    state.events.push({ type: hero.hp ? "hit" : "ko", x: hero.x, source: "hero", kind: "boss" });
   }
   const previousActionTime = hero.actionTime;
   hero.actionTime = Math.max(0, hero.actionTime - dt);
   if (hero.hp <= 0) {
     clearMeleeInput(hero);
     hero.action = "ko";
+    if (hero.y > 0) {
+      hero.vy = Math.min(0, hero.vy) - HERO_GRAVITY * dt;
+      hero.y = Math.max(0, hero.y + hero.vy * dt);
+      if (hero.y === 0) hero.vy = 0;
+    }
     hero.downTime += dt;
-    if (hero.downTime >= 0.9) state.phase = "defeat";
+    if (hero.downTime >= HERO_DEFEAT_TIME) state.phase = "defeat";
     return;
   }
   if (hero.cast && hero.action === hero.cast.move && !hero.cast.released && hero.actionTime <= hero.cast.duration - hero.cast.windup) {
@@ -292,7 +299,7 @@ export function stepBrawl(state: BrawlState, dt: number, controls: Controls): vo
   hero.guarding = !!controls.guard && hero.y === 0 && hero.actionTime === 0;
   if (hero.y > 0 || hero.vy > 0) {
     hero.y = Math.max(0, hero.y + hero.vy * dt);
-    hero.vy -= 1250 * dt;
+    hero.vy -= HERO_GRAVITY * dt;
     if (hero.y === 0) { hero.vy = 0; hero.landingTime = 0.16; state.events.push({ type: "land", x: hero.x, source: "hero" }); }
   }
   if (controls.jump && hero.y === 0 && hero.actionTime === 0) { hero.vy = 450; hero.y = 0.01; hero.action = "jump"; state.events.push({ type: "jump", x: hero.x, source: "hero" }); }

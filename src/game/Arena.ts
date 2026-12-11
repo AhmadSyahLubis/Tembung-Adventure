@@ -14,13 +14,13 @@ import { ABILITY_ART_HEIGHT, abilityFrame, bossSkills, isAbility } from "./abili
 import { ARENA_FLOOR, ARENA_HEIGHT, ARENA_WIDTH, arenaViewport } from "./arenaViewport";
 import { EFFECT_BASELINE, EFFECT_CELL_SIZE, abilityEffect } from "./abilityEffects";
 import { ENEMY_FALL_ART_HEIGHT, ENEMY_FALL_BASELINE, ENEMY_FALL_CELL_SIZE, bossDefeatArt, enemyFallPose } from "./enemyDefeat";
+import { HERO_FALL_ART_HEIGHT, HERO_FALL_BASELINE, HERO_FALL_CELL_HEIGHT, HERO_FALL_CELL_WIDTH, heroFallPose } from "./heroDefeat";
 
 export type ArenaOptions = {
   player: FighterId; stageIndex: number; difficulty: Difficulty; getControls: () => Controls; isPaused: () => boolean; getContinueToken: () => number;
   onSnapshot: (state: BrawlState) => void; onEvent: (event: BrawlEvent, fighter: FighterId) => void; onFinish: (won: boolean) => void;
 };
 type EnemyView = { image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; bar: Phaser.GameObjects.Graphics; previous?: Phaser.GameObjects.Image; fade: number; strikeNumber: number };
-const ease = (t: number) => 1 - (1 - Math.min(1, t)) ** 3;
 const STRIKE_BLEND_TIME = 0.065;
 
 function copyPose(source: Phaser.GameObjects.Image, target: Phaser.GameObjects.Image) {
@@ -84,7 +84,8 @@ export class Arena extends Phaser.Scene {
     const rearCell = { frameWidth: MELEE_REAR_CELL_WIDTH, frameHeight: MELEE_CELL_SIZE };
     this.load.spritesheet(`${id}-rear-cycle`, `/game/fighters/melee/${fighterAssetId(id)}-rear.webp`, rearCell);
     this.load.spritesheet("boss-rear-cycle", `/game/enemies/melee/${stage.enemyCrew}-rear.webp`, rearCell);
-    for (const pose of ["jump", "ko"] as const) this.load.image(`${id}-${pose}`, poseAsset(id, pose));
+    this.load.image(`${id}-jump`, poseAsset(id, "jump"));
+    this.load.spritesheet("hero-fall", `/game/fighters/defeat/${fighterAssetId(id)}.webp`, { frameWidth: HERO_FALL_CELL_WIDTH, frameHeight: HERO_FALL_CELL_HEIGHT });
   }
 
   create() {
@@ -195,16 +196,27 @@ export class Arena extends Phaser.Scene {
 
   private drawHero(time: number, delta: number) {
     const hero = this.brawl.hero;
-    const t = hero.downTime;
-    const down = hero.hp <= 0;
-    const useKo = down && t >= 0.48;
-    const pose = useKo ? "ko" : poseForMotion(hero.action === "ko" ? "hurt" : hero.action, hero.y, hero.id);
+    const height = hero.id === "bima" ? 183 : 172;
+    if (hero.hp <= 0) {
+      const fall = heroFallPose(hero.downTime, hero.x, hero.facing);
+      this.heroPrevious.setAlpha(0);
+      this.hero.setTexture("hero-fall", fall.frame)
+        .setOrigin(0.5, HERO_FALL_BASELINE / HERO_FALL_CELL_HEIGHT)
+        .setPosition(fall.x, ARENA_FLOOR - hero.y)
+        .setScale(height / HERO_FALL_ART_HEIGHT)
+        .setFlipX(hero.facing === -1)
+        .setRotation(0)
+        .setAlpha(1);
+      this.heroShadow.setPosition(fall.x, 465).setScale(fall.shadowWidth, 1).setAlpha(Math.max(0.16, 0.5 - hero.y / 500));
+      return;
+    }
+    const pose = poseForMotion(hero.action, hero.y, hero.id);
     const walking = pose === "walk";
-    const melee = !down && isMeleeMove(hero.action) ? hero.action : null;
+    const melee = isMeleeMove(hero.action) ? hero.action : null;
     const guardStep = Math.min(delta, 80) / (1000 * GUARD_TRANSITION);
-    this.heroGuard = Phaser.Math.Clamp(this.heroGuard + (hero.guarding && !down ? guardStep : -guardStep), 0, 1);
-    const guarding = !down && (hero.action === "guard" || hero.action === "idle") && this.heroGuard > 0;
-    const cast = !down && hero.action === hero.cast?.move ? hero.cast : undefined;
+    this.heroGuard = Phaser.Math.Clamp(this.heroGuard + (hero.guarding ? guardStep : -guardStep), 0, 1);
+    const guarding = (hero.action === "guard" || hero.action === "idle") && this.heroGuard > 0;
+    const cast = hero.action === hero.cast?.move ? hero.cast : undefined;
     const side = melee ? hero.meleeSides[melee] : "lead";
     const texture = `${hero.id}-${cast ? "skills" : guarding ? "guard" : melee ? `${side === "rear" ? side : melee}-cycle` : pose}`;
     const frame = cast ? abilityFrame(cast, hero.actionTime)
@@ -224,23 +236,19 @@ export class Arena extends Phaser.Scene {
     }
     this.heroFade = Math.max(0, this.heroFade - Math.min(delta, 80) / 1000);
     const fade = this.heroFade / this.heroFadeDuration;
-    const tumble = down ? ease(t / 0.5) : 0;
-    const bounce = down && t < 0.65 ? Math.sin(Math.min(1, t / 0.65) * Math.PI) * 22 : 0;
-    const height = hero.id === "bima" ? 183 : 172;
     const landing = walking ? 0 : hero.landingTime / 0.16;
     const crouch = hero.action === "crouch" ? 1 : 0;
     this.heroCrouch = Phaser.Math.Linear(this.heroCrouch, crouch, Math.min(1, delta / 65));
     const artHeight = cast ? ABILITY_ART_HEIGHT : guarding ? GUARD_ART_HEIGHT : melee ? MELEE_ART_HEIGHT : this.hero.height;
     const baseline = guarding ? GUARD_BASELINE / GUARD_CELL_SIZE : melee ? MELEE_BASELINE / MELEE_CELL_SIZE : frame !== undefined ? WALK_BASELINE / WALK_FRAME_SIZE : 1;
-    const baseScale = useKo ? 222 / this.hero.width : height / artHeight;
-    const x = hero.x + (down ? hero.facing * 17 * tumble : 0);
-    const y = ARENA_FLOOR - hero.y - bounce + (useKo ? 5 : 0);
-    const tilt = useKo ? 0 : down ? hero.facing * 1.2 * tumble : hero.y > 0 ? hero.facing * Math.max(-0.08, Math.min(0.08, hero.vy / 5000)) : hero.action === "hurt" ? -hero.facing * 0.1 : 0;
-    this.hero.setOrigin(0.5, baseline).setScale(baseScale * (1 + landing * 0.1 + this.heroCrouch * 0.04), baseScale * (1 - landing * 0.12 - this.heroCrouch * 0.16)).setFlipX(hero.facing === -1).setPosition(x, y).setRotation(tilt);
+    const baseScale = height / artHeight;
+    const y = ARENA_FLOOR - hero.y;
+    const tilt = hero.y > 0 ? hero.facing * Math.max(-0.08, Math.min(0.08, hero.vy / 5000)) : hero.action === "hurt" ? -hero.facing * 0.1 : 0;
+    this.hero.setOrigin(0.5, baseline).setScale(baseScale * (1 + landing * 0.1 + this.heroCrouch * 0.04), baseScale * (1 - landing * 0.12 - this.heroCrouch * 0.16)).setFlipX(hero.facing === -1).setPosition(hero.x, y).setRotation(tilt);
     const fadeStrength = 0.65;
     this.hero.setAlpha((hero.invulnerableTime > 0 ? 0.7 + Math.abs(Math.sin(time * 0.035)) * 0.3 : 1) * (1 - fade * fadeStrength));
-    this.heroPrevious.setPosition(x, y).setAlpha(fade * fadeStrength);
-    this.heroShadow.setPosition(hero.x, 465).setScale(down ? 1.45 : 1).setAlpha(Math.max(0.16, 0.5 - hero.y / 500));
+    this.heroPrevious.setPosition(hero.x, y).setAlpha(fade * fadeStrength);
+    this.heroShadow.setPosition(hero.x, 465).setScale(1).setAlpha(Math.max(0.16, 0.5 - hero.y / 500));
   }
 
   private drawEnemy(enemy: BrawlEnemy, time: number, delta: number) {
