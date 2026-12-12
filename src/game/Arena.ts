@@ -14,7 +14,8 @@ import { ARENA_FLOOR, ARENA_HEIGHT, ARENA_WIDTH, arenaViewport } from "./arenaVi
 import { EFFECT_BASELINE, EFFECT_CELL_SIZE, abilityEffect } from "./abilityEffects";
 import { ENEMY_FALL_ART_HEIGHT, ENEMY_FALL_BASELINE, ENEMY_FALL_CELL_SIZE, bossDefeatArt, enemyFallPose } from "./enemyDefeat";
 import { HERO_FALL_ART_HEIGHT, HERO_FALL_BASELINE, HERO_FALL_CELL_HEIGHT, HERO_FALL_CELL_WIDTH, heroFallPose } from "./heroDefeat";
-import { CROUCH_ART_HEIGHT, CROUCH_BASELINE, CROUCH_CELL_SIZE, crouchFrame } from "./crouchAnimation";
+import { CROUCH_CELL_SIZE, crouchFrame } from "./crouchAnimation";
+import { heroSpriteGeometry, jumpTransitionFrame } from "./heroSpriteFraming";
 
 export type ArenaOptions = {
   player: FighterId; stageIndex: number; difficulty: Difficulty; getControls: () => Controls; isPaused: () => boolean; getContinueToken: () => number;
@@ -171,13 +172,13 @@ export class Arena extends Phaser.Scene {
       effect.lineStyle(5, color, 0.9).strokeCircle(0, 0, event.type === "ko" ? 37 : 23);
       for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; effect.lineBetween(Math.cos(a) * 8, Math.sin(a) * 8, Math.cos(a) * 42, Math.sin(a) * 42); }
     } else if (event.source === "enemy" && event.attackKind === "special") {
-      const stage = this.options.stageIndex;
+      const element = bosses[this.options.stageIndex].elementType;
       effect.lineStyle(5, color, 0.85);
-      if (stage === 0) { effect.strokeEllipse(0, 0, 150, 50).strokeEllipse(0, 0, 95, 32); }
-      if (stage === 1) { effect.strokeEllipse(0, 16, 170, 38).strokeEllipse(0, 5, 120, 26); }
-      if (stage === 2) { effect.lineBetween(-70, -40, -15, 4).lineBetween(-15, 4, -35, 35).lineBetween(-35, 35, 75, -6); }
-      if (stage === 3) { effect.strokeRect(-64, 6, 128, 34).lineBetween(-80, 40, 80, 40); }
-      if (stage === 4) { effect.strokeCircle(0, 0, 70).strokeCircle(0, 0, 42).strokeCircle(0, 0, 18); }
+      if (element === "wind") { effect.strokeEllipse(0, 0, 150, 50).strokeEllipse(0, 0, 95, 32); }
+      if (element === "water") { effect.strokeEllipse(0, 16, 170, 38).strokeEllipse(0, 5, 120, 26); }
+      if (element === "lightning") { effect.lineBetween(-70, -40, -15, 4).lineBetween(-15, 4, -35, 35).lineBetween(-35, 35, 75, -6); }
+      if (element === "earth") { effect.strokeRect(-64, 6, 128, 34).lineBetween(-80, 40, 80, 40); }
+      if (element === "echo") { effect.strokeCircle(0, 0, 70).strokeCircle(0, 0, 42).strokeCircle(0, 0, 18); }
     } else if (event.kickStyle === "spin" || event.kickStyle === "high") {
       const direction = event.facing ?? 1;
       effect.lineStyle(4, 0xfff4df, 0.72);
@@ -205,8 +206,10 @@ export class Arena extends Phaser.Scene {
       return;
     }
     const pose = poseForMotion(hero.action, hero.y, hero.id);
-    const crouching = hero.crouchProgress > 0.000001 && (hero.action === "crouch" || hero.action === "idle" || hero.action === "walk");
-    const walking = !crouching && pose === "walk";
+    const jumpFrame = pose === "jump" ? jumpTransitionFrame(hero.y) : undefined;
+    const crouching = jumpFrame !== undefined || (hero.crouchProgress > 0.000001 &&
+      (hero.action === "crouch" || hero.action === "idle" || hero.action === "walk"));
+    const walking = pose === "walk";
     const melee = isMeleeMove(hero.action) ? hero.action : null;
     const guardStep = Math.min(delta, 80) / (1000 * GUARD_TRANSITION);
     this.heroGuard = Phaser.Math.Clamp(this.heroGuard + (hero.guarding ? guardStep : -guardStep), 0, 1);
@@ -217,7 +220,7 @@ export class Arena extends Phaser.Scene {
     const frame = cast ? abilityFrame(cast, hero.actionTime)
       : guarding ? guardFrame(this.heroGuard)
       : melee ? meleeAtlasFrame(melee, side, heroMelee(hero.id, melee, side), hero.actionTime)
-      : crouching ? crouchFrame(hero.crouchProgress)
+      : crouching ? jumpFrame ?? crouchFrame(hero.crouchProgress)
       : walking ? walkFrame(hero.travelDistance) : undefined;
     const linked = melee && hero.strikeNumber !== this.heroStrikeNumber && this.hero.texture.key.endsWith("-cycle");
     this.heroStrikeNumber = hero.strikeNumber;
@@ -232,13 +235,16 @@ export class Arena extends Phaser.Scene {
     }
     this.heroFade = Math.max(0, this.heroFade - Math.min(delta, 80) / 1000);
     const fade = this.heroFade / this.heroFadeDuration;
-    const landing = walking || crouching ? 0 : hero.landingTime / 0.16;
-    const artHeight = cast ? ABILITY_ART_HEIGHT : guarding ? GUARD_ART_HEIGHT : melee ? MELEE_ART_HEIGHT : crouching ? CROUCH_ART_HEIGHT : this.hero.height;
-    const baseline = guarding ? GUARD_BASELINE / GUARD_CELL_SIZE : melee ? MELEE_BASELINE / MELEE_CELL_SIZE : crouching ? CROUCH_BASELINE / CROUCH_CELL_SIZE : frame !== undefined ? WALK_BASELINE / WALK_FRAME_SIZE : 1;
-    const baseScale = height / artHeight;
+    const animation = cast ? "skill" : guarding ? "guard" : melee ? "melee"
+      : crouching ? "crouch" : walking ? "walk" : pose === "jump" ? "jump" : "idle";
+    const geometry = heroSpriteGeometry(hero.id, animation, this.hero.height);
     const y = ARENA_FLOOR - hero.y;
     const tilt = hero.y > 0 ? hero.facing * Math.max(-0.08, Math.min(0.08, hero.vy / 5000)) : hero.action === "hurt" ? -hero.facing * 0.1 : 0;
-    this.hero.setOrigin(0.5, baseline).setScale(baseScale * (1 + landing * 0.1), baseScale * (1 - landing * 0.12)).setFlipX(hero.facing === -1).setPosition(hero.x, y).setRotation(tilt);
+    this.hero.setOrigin(0.5, geometry.originY)
+      .setScale(height / geometry.referenceHeight)
+      .setFlipX(hero.facing === -1)
+      .setPosition(hero.x, y)
+      .setRotation(tilt);
     const fadeStrength = 0.65;
     this.hero.setAlpha((hero.invulnerableTime > 0 ? 0.7 + Math.abs(Math.sin(time * 0.035)) * 0.3 : 1) * (1 - fade * fadeStrength));
     this.heroPrevious.setPosition(hero.x, y).setAlpha(fade * fadeStrength);
@@ -259,7 +265,8 @@ export class Arena extends Phaser.Scene {
       this.enemyViews.set(enemy.id, view);
     }
     const { image, shadow, bar, previous } = view;
-    const height = enemy.kind === "boss" ? 187 : enemy.kind === "bocil" ? 103 : 151;
+    const secondSeasonCrew = stages[this.options.stageIndex].runnerName !== undefined;
+    const height = enemy.kind === "boss" ? 187 : enemy.kind === "bocil" ? (secondSeasonCrew ? 144 : 103) : 151;
     if (enemy.kind !== "bocil" && enemy.hp <= 0) {
       previous?.setAlpha(0);
       const fall = enemyFallPose(enemy.kind, enemy.downTime, enemy.x, enemy.facing);
@@ -275,7 +282,7 @@ export class Arena extends Phaser.Scene {
       bar.clear();
       return;
     }
-    const pose = enemyPose(enemy);
+    const pose = enemyPose(enemy, secondSeasonCrew);
     const guarding = enemy.kind === "boss" && enemy.action === "guard";
     const melee = enemy.kind === "boss" && enemy.action === "attack" && isMeleeMove(enemy.attackKind) ? enemy.attackKind : null;
     if (previous && melee && enemy.strikeNumber !== view.strikeNumber && image.texture.key.endsWith("-cycle")) {
@@ -296,7 +303,8 @@ export class Arena extends Phaser.Scene {
     const scale = height / (enemy.cast ? ABILITY_ART_HEIGHT : guarding ? GUARD_ART_HEIGHT : melee ? MELEE_ART_HEIGHT : image.height) * (pose.atlas && !melee ? 1.13 : 1);
     const thrust = enemy.action === "attack" && !enemy.cast && !melee ? Math.sin((1 - enemy.actionTime / 0.42) * Math.PI) * (enemy.attackKind === "kick" ? 12 : 8) : 0;
     image.setScale(scale * (1 - breath / 2), scale * (1 + breath)).setFlipX(enemy.facing === -1).setPosition(enemy.x + enemy.facing * thrust, ARENA_FLOOR);
-    image.setRotation(enemy.action === "hurt" ? -enemy.facing * 0.13 : enemy.action === "attack" && !melee ? enemy.facing * 0.045 : 0);
+    const illustratedRecoil = secondSeasonCrew && enemy.kind === "preman";
+    image.setRotation(enemy.action === "hurt" && !illustratedRecoil ? -enemy.facing * 0.13 : enemy.action === "attack" && !melee ? enemy.facing * 0.045 : 0);
     const escapeAlpha = Math.max(0, 1 - Math.max(0, enemy.actionTime - BOCIL_STARTLE_TIME) / (0.8 - BOCIL_STARTLE_TIME));
     const blendAlpha = 0.65 * view.fade / STRIKE_BLEND_TIME;
     previous?.setPosition(image.x, image.y).setAlpha(blendAlpha);
@@ -305,7 +313,7 @@ export class Arena extends Phaser.Scene {
     bar.clear();
     if (enemy.hp > 0 && !enemy.fleeing) {
       const width = enemy.kind === "boss" ? 112 : 68;
-      const y = enemy.kind === "boss" ? 250 : enemy.kind === "bocil" ? 333 : 286;
+      const y = enemy.kind === "boss" ? 250 : enemy.kind === "bocil" ? (secondSeasonCrew ? 293 : 333) : 286;
       bar.fillStyle(0x101821, 0.85).fillRect(enemy.x - width / 2 - 2, y - 2, width + 4, 9);
       bar.fillStyle(enemy.kind === "boss" ? bosses[this.options.stageIndex].color : enemy.kind === "bocil" ? 0xf2df85 : 0xd47a62).fillRect(enemy.x - width / 2, y, width * enemy.hp / enemy.maxHp, 5);
     }

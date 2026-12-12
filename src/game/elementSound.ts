@@ -1,7 +1,8 @@
 import type { AbilityId } from "./abilities";
 import type { FighterId } from "./combat";
+import { bosses, type BossElement } from "./data";
 
-type Element = "fire" | "water" | "lightning" | "earth" | "wind" | "echo";
+type Element = "fire" | BossElement;
 type Filter = "lowpass" | "bandpass" | "highpass";
 
 type Envelope = { delay: number; duration: number; volume: number };
@@ -12,7 +13,7 @@ type Cue = readonly (Tone | Noise)[];
 export const fighterSound: Record<FighterId, Element> = {
   raka: "fire", nala: "water", sari: "lightning", bima: "earth", fatih: "wind",
 };
-export const stageSound: readonly Element[] = ["wind", "water", "lightning", "earth", "echo"];
+export const stageSound = bosses.map((boss) => boss.elementType);
 
 const tone = (start: number, end: number, duration: number, volume: number, wave: OscillatorType = "sine", delay = 0): Tone =>
   ({ kind: "tone", start, end, duration, volume, wave, delay });

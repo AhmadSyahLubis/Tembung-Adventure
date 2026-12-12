@@ -5,7 +5,7 @@ import { elementalCues, fighterSound, stageSound } from "./elementSound";
 import { lobbyMusic, musicNotes, noteFrequency, stageMusic } from "./music";
 
 const musicLevel = (subdued: boolean) => subdued ? 0.25 : 0.68;
-const lobbySongUrl = "/game/audio/hei-tembung.mp3?v=2";
+const lobbySongUrl = "/game/audio/maju-lagi.mp3";
 const musicFadeTime = 0.42;
 export type LobbyPlayback = "idle" | "loading" | "playing" | "unavailable";
 

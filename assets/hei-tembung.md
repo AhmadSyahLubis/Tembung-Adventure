@@ -1,6 +1,6 @@
 # Hei, Tembung!
 
-Lagu tema lobi Tembung Adventure. Rock arcade berbahasa Indonesia dengan gitar, drum, dan synth 16-bit. [Dengarkan lagu](../public/game/audio/hei-tembung.mp3).
+Arsip lagu tema lobi Tembung Adventure. Rock arcade berbahasa Indonesia dengan gitar, drum, dan synth 16-bit. [Dengarkan lagu](../public/game/audio/hei-tembung.mp3).
 
 ## Refrein
 

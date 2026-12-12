@@ -2,7 +2,7 @@
 
 **[Main di browser](https://tembungadventure.vercel.app/)** · [Cara main](#cara-main) · [Kontrol](#kontrol) · [Jalankan lokal](#jalankan-lokal)
 
-Sore di Simpang Beo, suara peluit dari dekat tugu bikin orang putar balik. Dari situ, pilih satu dari lima jagoan dan ikuti petunjuk sampai ke Kualanamu.
+Sore di Simpang Beo, suara peluit dari dekat tugu bikin orang putar balik. Pilih satu dari lima jagoan dan ikuti petunjuk sampai Kualanamu. Di Musim 2, bantu warga Kopdes Merah Putih melacak kiriman beras yang tertahan.
 
 Tembung Adventure adalah game aksi 2D pixel art untuk satu pemain. Arenanya terinspirasi dari Deli Serdang, dengan dialog bergaya obrolan sehari-hari di Medan.
 
@@ -12,7 +12,7 @@ Tembung Adventure adalah game aksi 2D pixel art untuk satu pemain. Arenanya teri
 
 1. Tekan **Mulai Cerita**, pilih jagoan, lalu atur tingkat kesulitan di peta. Petualangan mulai di Simpang Beo.
 2. Bereskan **tiga gelombang anak buah** di setiap stage. Preman menyerang dengan gaya kru bosnya. Bocil usil bisa mengurangi meter ultimate dan kabur saat tertangkap. Di sela gelombang, HP pulih sedikit dan warga memberi petunjuk.
-3. **Kalahkan bos** untuk membuka tempat berikutnya. Setelah bos terakhir tumbang, kamu bisa melihat ending jagoan yang dipilih. Stage yang sudah terbuka bisa dimainkan ulang.
+3. **Kalahkan bos** untuk membuka tempat berikutnya. Setelah menang di Kualanamu, pilih **Lanjut Musim 2** untuk berangkat ke Kopdes Merah Putih. Kalahkan bos Gudang Rantai untuk melihat ending jagoan yang dipilih. Stage yang sudah terbuka bisa dimainkan ulang.
 
 Pukul, tendang, dan pakai jurus saat kartunya bertanda **Siap**. Serangan yang mengenai preman atau bos mengisi meter ultimate. Saat tanah diberi tanda, bos sedang menyiapkan jurus. Menjauh dari area itu atau bersiap menangkis. Kalau bos sedang menahan serangan dari depan, tunggu tangannya turun atau tembus dengan ultimate.
 
@@ -32,7 +32,7 @@ Progres disimpan **per jagoan** di browser yang kamu pakai. Gunakan browser dan 
 | **Dinda** · Air | Menyerang dari jarak menengah, berlindung dengan tirai air, dan menarik musuh. | Arus Datar · Tirai Air · Pusaran Parit | Arus Balik |
 | **Fatih** · Angin | Cepat mengatur jarak dengan hembusan, dorongan ke dua arah, dan pusaran. | Hembus Samping · Putar Angin · Tarik Pusaran | Langit Berputar |
 
-## Dari Simpang Beo ke Kualanamu
+## Musim 1 · Simpang Beo sampai Kualanamu
 
 ![Latar arena kanal Lau Dendang dan lapak pasar Pajak Gambir](docs/media/latar-arena.jpg)
 
@@ -44,7 +44,17 @@ Progres disimpan **per jagoan** di browser yang kamu pakai. Gunakan browser dan 
 | [Pajak Gambir](public/game/stages/pajak-gambir.png) | **Damar Peti** | Hantaman petinya masih bisa mengurangi sedikit HP saat ditangkis. |
 | [Kualanamu](public/game/stages/kualanamu.png) | **Arga Gema** | Gelombang suara bisa memberi serangan susulan. |
 
-Lagu tema **Hei, Tembung!** diputar di lobi setelah interaksi pertama. Tekan **Putar lagu** di beranda jika lagu belum terdengar. Tiap stage punya musik sendiri, dan bunyi jurus mengikuti elemennya. Web memakai file musik arena dan efek suara yang sama dengan versi Flutter. Latar Kualanamu mengambil suasana jalan menuju bandara dari arah Batang Kuis. [Lirik lagu lobi](assets/hei-tembung.md)
+## Musim 2 · Kopdes Merah Putih sampai Gudang Rantai
+
+| Stage | Bos | Yang perlu diperhatikan |
+| --- | --- | --- |
+| 06 · [Kopdes Merah Putih](public/game/stages/kopdes-merah-putih.png) | **Raksa Segel** | Cap Batu masih bisa mengurangi sedikit HP saat ditangkis. |
+| 07 · [Penggilingan Padi](public/game/stages/penggilingan-padi.png) | **Rudi Giling** | Hembus Sekam mendorongmu menjauh. |
+| 08 · [Bengkel Angkutan](public/game/stages/bengkel-angkutan.png) | **Jaka Dinamo** | Sengat Dinamo menguras meter ultimate. |
+| 09 · [Dermaga Sungai](public/game/stages/dermaga-sungai.png) | **Nurdin Arus** | Pusaran Tambat memperlambat langkahmu. |
+| 10 · [Gudang Rantai](public/game/stages/gudang-rantai.png) | **Seno Rantai** | Dentum Rantai bisa memberi serangan susulan. |
+
+Lagu tema **Maju Lagi** diputar di lobi setelah interaksi pertama. Tekan **Putar lagu** di beranda jika lagu belum terdengar. Tiap stage punya musik sendiri, dan bunyi jurus mengikuti elemennya. Web memakai file musik arena dan efek suara yang sama dengan versi Flutter. Latar Kualanamu mengambil suasana jalan menuju bandara dari arah Batang Kuis. [Lirik lagu lobi](assets/maju-lagi.md)
 
 ## Tingkat kesulitan
 

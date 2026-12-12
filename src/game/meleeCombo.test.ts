@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { advanceBrawl, createBrawl, stepBrawl, type BrawlEvent } from "./brawl";
 import { InputHub } from "./input";
+import { meleeCombos } from "./meleeCombo";
 
 const tick = 1 / 60;
 const noInput = { move: 0 };
@@ -50,14 +51,16 @@ describe("melee combinations", () => {
     expect(target.hp).toBeLessThan(100 - sequence.reduce((sum, move) => sum + (move === "kick" ? 12 : 8), 0));
   });
 
-  it("lets a boss visibly chain two fists and a kick without bypassing guard", () => {
-    const state = createBrawl("bima", 0);
+  it.each([
+    [0, 3, "push"], [5, 3, "push"], [6, 5, "sweep"], [7, 3, "stagger"], [8, 5, "sweep"], [9, 3, "stagger"],
+  ] as const)("lets the boss at stage %s chain three attacks without bypassing guard", (stage, attackCount, finisher) => {
+    const state = createBrawl("bima", stage);
     state.wave = 3;
     state.phase = "dialogue";
     advanceBrawl(state);
     const boss = state.enemies[0];
     boss.x = state.hero.x + 60;
-    boss.attackCount = 3;
+    boss.attackCount = attackCount;
     boss.attackTimer = 0;
     state.elapsed = 8;
     const attacks: BrawlEvent[] = [];
@@ -65,9 +68,9 @@ describe("melee combinations", () => {
       stepBrawl(state, tick, { move: 0, guard: true });
       attacks.push(...state.events.filter((event) => event.type === "attack" && event.kind === "boss"));
     }
-    expect(attacks.map((event) => event.move)).toEqual(["punch", "punch", "kick"]);
-    expect(attacks.map((event) => event.meleeSide)).toEqual(["lead", "rear", "lead"]);
-    expect(attacks[2].finisher).toBe("push");
+    expect(attacks.map((event) => event.move)).toEqual(meleeCombos[finisher].moves);
+    expect(attacks.map((event) => event.meleeSide)).toEqual(finisher === "push" ? ["lead", "rear", "lead"] : ["lead", "lead", "rear"]);
+    expect(attacks[2].finisher).toBe(finisher);
     expect(state.hero.hp).toBe(state.hero.maxHp);
   });
 

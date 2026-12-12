@@ -1,6 +1,7 @@
 import type { FighterId } from "./combat";
-import { bosses, fighters, stages } from "./data";
+import { bosses, fighters, seasonOneStageCount, stages } from "./data";
 import { bossDefeatArt } from "./enemyDefeat";
+import { formatStageNumber } from "./storyProgress";
 
 export type StoryBeat = "arrival" | "after-wave-1" | "after-wave-2" | "boss-entrance" | "boss-defeat";
 export type StoryLine = { speaker: string; text: string; portrait?: string; defeated?: boolean; role: "hero" | "boss" | "other" };
@@ -128,19 +129,141 @@ const scripts = [
     },
     challenge: "Enak, kan, kalau satu jalan bisa kuatur dari satu pos? Bayar aja, nanti kubikin sunyi.",
     challengeReply: "Dari simpang sampai sini orang kau paksa bayar. Cukup. Matikan pemancarnya.",
-    defeat: "Saklar utama di sebelah kursi. Turunkan yang itu, baru semua speaker mati.",
-    defeatReply: "Kumatikan sekarang. Habis ini, pulanglah kita.",
-    clue: "Pengeras suara mati. Kendaraan yang tadi tertahan mulai jalan lagi. Urusan di pos itu selesai.",
+    defeat: "Saklar di sebelah kursi. Turunkan yang itu. Di bawah pemancar ada salinan surat kirim ke Kopdes Merah Putih. Simpan, besok subuh mobil yang sama berangkat lagi.",
+    defeatReply: "Kumatikan dulu. Habis ini aku ke Kopdes bawa suratnya. Kalau ada muatan lain, warga di sana mesti tahu.",
+    clue: "Urusan di pos selesai. Di salinan surat itu tertulis beras untuk Kopdes, tapi ada tanda merah di sebelah jam bongkar.",
+  },
+  {
+    arrival: "Menjelang subuh, jagoan tiba di Kopdes Merah Putih dengan salinan surat kirim dari pos Arga di Kualanamu. Mobil boks yang sama sudah parkir di samping gerai. Warga mau bongkar beras, tapi orang-orang bercap merah menutup pintu gudang dari luar.",
+    opening: {
+      raka: "Itu mobil dari pos Arga, kan? Tengok, penyok di pintunya pun sama.",
+      sari: "Jam kirimnya cocok sama catatan dari pos. Tapi siapa yang nambah tanda merah di bawahnya?",
+      bima: "Ibu-ibu udah nunggu dari subuh. Kelen mundur dulu, biar kubuka jalan ke gerai.",
+      nala: "Di suratnya tertulis bongkar di Kopdes. Kok karung yang di bak malah mau dibawa pergi lagi?",
+      fatih: "Bah, sopirnya udah mau nurunkan karung. Siapa pula yang narik pintu gudang dari luar?",
+    },
+    first: {
+      title: "Cap merah di pintu",
+      text: "Capnya baru ditempel tadi. Di buku kami, muatannya masuk. Tapi Raksa bilang tak boleh bongkar sebelum dia yang tanda tangan.",
+      reply: "Simpan buku catatannya, Bu. Jangan kasih siapa pun sampai kita cocokkan isinya.",
+    },
+    second: {
+      title: "Dua surat buat satu mobil",
+      text: "Aku cuma disuruh anter map, Kak. Dalamnya ada dua surat, nomor mobilnya sama. Satunya ditulis buat Penggilingan Padi.",
+      reply: "Mana surat yang dari sopir? Kau temani ibu tadi dulu, biar kutanya Raksa.",
+    },
+    challenge: "Gudangnya kubuka kalau mobil itu jalan lagi. Kertas dari pos Arga kasih ke aku, tak usah kau bawa ke mana-mana.",
+    challengeReply: "Berasnya udah sampai sini, Sak. Orang juga udah nunggu. Kau buka pintunya, surat ini tetap sama aku.",
+    defeat: "Ini kunci gemboknya. Cap aslinya masih di Penggilingan Padi. Rudi yang pegang, dia tahu kenapa muatannya disuruh balik.",
+    defeatReply: "Koperasi buka seperti biasa. Bu, tolong catat karung yang turun. Aku ke penggilingan nyari Rudi.",
+    clue: "Pintu gudang dibuka dan warga membantu sopir menurunkan beras yang sudah sampai. Salinan dari Kualanamu dibawa ke penggilingan untuk dicocokkan.",
+  },
+  {
+    arrival: "Di Penggilingan Padi, satu mesin hidup sejak pagi. Karung yang seharusnya dikirim ke Kopdes ditumpuk lagi di dekat timbangan. Petani yang datang tak dikasih lihat catatan beratnya.",
+    opening: {
+      raka: "Timbangan yang ini nyala, tapi angkanya dihadapkannya ke dinding. Coba kita lihat buku timbangnya.",
+      sari: "Nomor setumpuk karung ini nyambung sama surat dari Kopdes. Berarti ini bukan kiriman lain.",
+      bima: "Pak, taruh dulu karungnya. Kita timbang sama-sama waktu semua bisa lihat.",
+      nala: "Beratnya beda jauh sama yang dicatat ibu tadi. Ada yang salah dari sini rupanya.",
+      fatih: "Tadi orangnya Raksa bilang stok habis. Bah, ini karungnya sampai nutup separuh pintu.",
+    },
+    first: {
+      title: "Timbangan diputar",
+      text: "Rudi suruh kami timbang dari belakang. Pas kami minta bukti, katanya kertasnya besok. Berasnya udah mau dia angkut.",
+      reply: "Tandai karung yang punya Bapak. Nanti kita cocokkan dengan buku sebelum ada yang berangkat.",
+    },
+    second: {
+      title: "Catatan yang disobek",
+      text: "Bagian beratnya disobek, Kak. Aku lihat potongannya dikasih ke sopir buat dibawa ke Bengkel Angkutan.",
+      reply: "Cari sisa halamannya dulu. Aku mau tahu Rudi suruh sopir belok ke mana.",
+    },
+    challenge: "Kalau baca buku doang, kau tak tahu ongkos giling berapa. Seno kasih aku tempo bayar asal karungnya kutahan semalam.",
+    challengeReply: "Soal ongkos ya ngomong sama petani. Jangan berat beras mereka pula kau kurangin.",
+    defeat: "Capnya di laci timbangan. Catatan yang lengkap di Bengkel Angkutan, sama Jaka. Dia yang ganti jalur semua mobil.",
+    defeatReply: "Pak, timbang ulang di depan semua orang. Aku cari Jaka sama catatan sopirnya.",
+    clue: "Warga memutar timbangan menghadap halaman. Di lembar timbang yang tersisa ada nomor armada, sama dengan nomor pada surat dari pos Arga.",
+  },
+  {
+    arrival: "Siang di Bengkel Angkutan. Mobil boks yang dijadwalkan ke Kopdes berderet di depan tempat servis. Di papan kerja, tujuan lama dicoret dan diganti dengan jadwal berangkat ke tepi sungai.",
+    opening: {
+      raka: "Aku kenal bedanya antre servis sama antre muat. Mobil yang siap jalan kok dimatikan semua?",
+      sari: "Radio mereka satu frekuensi. Kalau dengar tujuan baru, coba catat jam berangkatnya.",
+      bima: "Sopirnya ada, mobilnya ada. Yang kurang tinggal orang yang berani bilang siapa suruh nahan.",
+      nala: "Yang di papan dicoret semua tujuan ke Kopdes. Coba cari salinan yang belum diubah.",
+      fatih: "Tadi kulihat satu mobil keluar tanpa berhenti. Sopir di sini masih nunggu kabar mobil itu.",
+    },
+    first: {
+      title: "Armada ditahan",
+      text: "Mobil kami sehat, Kak. Jaka yang suruh parkir. Kalau mau bawa beras ke Kopdes, katanya jatah solar diputus.",
+      reply: "Pegang kunci mobilmu sendiri, Bang. Aku cari catatan yang dipakai buat ancam kelen.",
+    },
+    second: {
+      title: "Rute di balik nota",
+      text: "Ada peta di balik nota servis. Garisnya sampai Dermaga Sungai. Aku disuruh kasih ke sopir yang jaga giliran malam.",
+      reply: "Biar fotonya kusimpan. Nota ini balikin ke sopir, nanti dia yang jelasin ke warga.",
+    },
+    challenge: "Kalau mobil ini jalan ke koperasi, Seno tagih utang bengkel hari ini juga. Kau mau bantu bayar semua?",
+    challengeReply: "Bengkelmu boleh cari cara bayar. Tapi jangan pakai mobil sopir dan beras warga buat nutup utang.",
+    defeat: "Surat timbang ada di bawah papan servis. Mobil yang berangkat duluan turun di Dermaga Sungai. Nurdin yang terima barangnya.",
+    defeatReply: "Serahkan suratnya ke sopir. Aku susul mobil yang udah jalan. Yang lain, tunggu sampai jalurnya jelas.",
+    clue: "Sopir mencatat jam berangkat dari radio. Jagoan punya waktu sampai senja untuk mengejar muatan sebelum dipindah ke perahu.",
+  },
+  {
+    arrival: "Di Dermaga Sungai, dua buruh membawa karung dari mobil boks ke perahu menjelang gelap. Kapal yang lebih besar menunggu di seberang. Nurdin menutup papan jalan supaya warga tak bisa mendekati tempat muat.",
+    opening: {
+      raka: "Ada nomor karung yang sama dengan surat timbang. Kalau perahu itu lepas, susah ngejarnya.",
+      sari: "Radionya masih nyala. Dari sini mereka bisa kasih aba-aba ke kapal di seberang.",
+      bima: "Bang, berhenti angkat dulu. Berat karung orang lain pun mesti jelas siapa yang terima.",
+      nala: "Air lagi naik. Jangan ada yang loncat ke perahu, kita urus yang di papan dulu.",
+      fatih: "Mesinnya udah hidup. Kau tetap di darat, Bang, biar kami yang ngomong sama Nurdin.",
+    },
+    first: {
+      title: "Karung pindah ke perahu",
+      text: "Katanya cuma pindah tempat sebentar. Tapi kami tak pernah dikasih alamat asli. Karung paling atas pun cap Kopdes masih jelas.",
+      reply: "Kalau tak ada surat yang benar, berhenti bongkar dulu. Biar kutanya tujuan kapalnya.",
+    },
+    second: {
+      title: "Tanda dari seberang",
+      text: "Dari radio nyebut Gudang Rantai, Kak. Yang di seberang tugasku cuma tunggu dua lampu nyala.",
+      reply: "Udah, jangan kasih aba-aba lagi. Kau tunjukkan jalan daratnya sama aku.",
+    },
+    challenge: "Aku dibayar antar sampai seberang. Kalau kelen mau ribut soal beras, ribut sama yang tanda tangan, bukan sama aku.",
+    challengeReply: "Ya kasih lihat yang tanda tangan, Din. Tahan perahunya dulu. Orang nunggu beras itu dari pagi.",
+    defeat: "Yang tanda tangan Seno. Semuanya disuruh masuk Gudang Rantai. Ini lembar penerimaannya, angka karungnya lengkap.",
+    defeatReply: "Titip kapal sama buruh sini. Biar mereka muat lagi kalau petaninya udah setuju. Aku ke gudang lewat darat.",
+    clue: "Tali perahu diikat kembali. Lembar dari Nurdin memperlihatkan tujuan asli setiap kiriman dan nama orang yang menahan barang.",
+  },
+  {
+    arrival: "Malam di Gudang Rantai. Di balik pintunya ada tumpukan karung beras dengan cap dari berbagai desa. Seno sudah menyuruh orangnya mengunci halaman. Kalau surat asli sampai ke warga, tak ada lagi alasan untuk menahan kiriman.",
+    opening: {
+      raka: "Dari simpang sampai dermaga, semua ada tulisannya sekarang. Tinggal kita ambil buku penerimaannya.",
+      sari: "Surat Arga, surat timbang, sama daftar kapal cocok semua. Tinggal cocokin isi gudangnya.",
+      bima: "Nanti kita keluarkan karung sesuai daftar. Yang punya datang duluan, dia yang lihat pertama.",
+      nala: "Banyak orang udah nunggu berasnya sampai malam. Jangan biarin satu mobil lagi keluar sembunyi-sembunyi.",
+      fatih: "Tadi orang gudang bilang stok kosong. Dari celah pintu aja kelihatan karungnya sampai ke atas.",
+    },
+    first: {
+      title: "Karung di balik pintu",
+      text: "Seno bilang tunggu harga naik, baru boleh keluar. Di daftar muka ditulis gudangnya kosong, padahal kami yang ngangkat tadi.",
+      reply: "Cari buku penerimaan yang lengkap. Kalau kelen mau keluar, pintu samping masih terbuka.",
+    },
+    second: {
+      title: "Buku penerimaan",
+      text: "Kutaro buku aslinya di bawah meja, Kak. Semua tujuan lama ada di situ. Seno nyimpen kunci pintu besar sendiri.",
+      reply: "Bagus. Ajak buruh lain keluar dulu. Jangan ada yang berdiri dekat pintu waktu kubuka.",
+    },
+    challenge: "Tunggu dua hari aja. Harga naik, aku bayar semua yang kerja. Kalau beras kubiarin lewat sekarang, untungnya ke mana?",
+    challengeReply: "Yang kerja dari pagi udah berhak dibayar. Orang Kopdes juga udah bayar berasnya. Bukakan pintu sekarang, Sen.",
+    defeat: "Kuncinya di kantong jaket. Buku yang kau pegang itu benar. Suruh sopir masuk, masih sempat mereka antar sebelum pagi.",
+    defeatReply: "Sopir ambil sesuai buku. Warga sama petani ikut hitung. Satu karung pun jangan salah tujuan.",
+    clue: "Mobil pertama kembali ke Kopdes menjelang pagi. Petani mencocokkan beratnya dengan catatan mereka, lalu warga membuka kembali gerai.",
   },
 ] as const;
 
-const finalReplies: Record<FighterId, string> = {
-  raka: "Udah mati. Besok pagi baru kucek lagi kabel di bengkel. Malam ini kita pulang aja.",
-  sari: "Saklarnya udah turun. Kucabut kabel masuknya biar tak bisa dihidupkan dari pos lagi.",
-  bima: "Udah sunyi. Ayo bantu orang yang tadi tertahan sampai ke jalan besar.",
-  nala: "Kumatikan sekarang. Habis ini, pulanglah kita. Aku pengin lihat air kanal udah surut apa belum.",
-  fatih: "Matilah speakernya. Yuk, singgah minum di warung sebelum pulang.",
-};
+const aftermathTitles = [
+  "Jalan dibuka", "Jalan dibuka", "Jalan dibuka", "Jalan dibuka", "Surat di bawah pemancar",
+  "Gudang Kopdes dibuka", "Timbangan dibuka lagi", "Mobil siap jalan", "Perahu tetap di tepi", "Kiriman pulang",
+];
 
 export function getStoryScene(stageIndex: number, heroId: FighterId, beat: StoryBeat): StoryScene {
   const stage = Math.max(0, Math.min(stages.length - 1, stageIndex));
@@ -148,13 +271,14 @@ export function getStoryScene(stageIndex: number, heroId: FighterId, beat: Story
   const location = stages[stage];
   const boss = bosses[stage];
   const hero = fighters[heroId];
-  const finalStage = stage === stages.length - 1;
+  const stageNumber = formatStageNumber(stage);
+  const chapter = stage >= seasonOneStageCount ? "MUSIM 2 · " : "";
   const heroLine = (text: string): StoryLine => ({ speaker: hero.name, text, portrait: hero.portrait, role: "hero" });
   const other = (speaker: string, text: string, portrait?: string): StoryLine => ({ speaker, text, portrait, role: "other" });
   const bossLine = (text: string): StoryLine => ({ speaker: boss.name, text, portrait: boss.image, role: "boss" });
   const scene = {
     arrival: {
-      kicker: `STAGE 0${stage + 1} · ${location.time}`, title: location.name,
+      kicker: `${chapter}STAGE ${stageNumber} · ${location.time}`, title: location.name,
       lines: [other("Narator", script.arrival), heroLine(script.opening[heroId])],
     },
     "after-wave-1": {
@@ -164,7 +288,7 @@ export function getStoryScene(stageIndex: number, heroId: FighterId, beat: Story
     "after-wave-2": {
       kicker: "GELOMBANG 2 SELESAI", title: script.second.title,
       lines: [
-        other("Bocil Usil", script.second.text, `/game/enemies/crews/${location.enemyCrew}/portrait.png`),
+        other(location.runnerName ?? "Bocil Usil", script.second.text, `/game/enemies/crews/${location.enemyCrew}/portrait.png`),
         heroLine(script.second.reply),
       ],
     },
@@ -173,10 +297,10 @@ export function getStoryScene(stageIndex: number, heroId: FighterId, beat: Story
       lines: [bossLine(script.challenge), heroLine(script.challengeReply)],
     },
     "boss-defeat": {
-      kicker: `BOS 0${stage + 1} TUMBANG`, title: finalStage ? "Keributan reda" : "Jalan dibuka",
+      kicker: `BOS ${stageNumber} TUMBANG`, title: aftermathTitles[stage],
       lines: [
         { ...bossLine(script.defeat), portrait: bossDefeatArt(location.enemyCrew).portrait, defeated: true },
-        heroLine(finalStage ? finalReplies[heroId] : script.defeatReply),
+        heroLine(script.defeatReply),
         other("Narator", script.clue),
       ],
     },

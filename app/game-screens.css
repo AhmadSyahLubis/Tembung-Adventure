@@ -283,6 +283,35 @@
   outline-offset: 2px;
 }
 
+.stage-season {
+  margin-block: 26px 0;
+}
+
+.stage-season h3 {
+  margin: 0 5vw 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--gold);
+  font: 900 clamp(1.4rem, 3vw, 2.2rem)/1 var(--font-title), Impact, sans-serif;
+}
+
+.stage-season .stage-card.open {
+  border-color: var(--gold);
+}
+
+.stage-card-caption {
+  position: absolute;
+  z-index: 2;
+  inset: auto 12px 16px 16px;
+  display: grid;
+  gap: 5px;
+}
+
+.stage-card-caption .stage-name,
+.stage-card-caption .stage-time {
+  position: static;
+}
+
 .fight-screen {
   position: relative;
   display: grid;
@@ -697,6 +726,9 @@
   .fighter-arrow { display: none; }
   .stage-number { font-size: 1.55rem; top: 8px; }
   .stage-status { top: 38px; }
+  .stage-season { margin-top: 17px; }
+  .stage-card-caption { inset: auto 8px 9px; }
+  .stage-number, .stage-status { left: 8px; }
   .difficulty-picker { margin-bottom: 12px; }
 
   .fight-screen { --control-clearance: 50px; }

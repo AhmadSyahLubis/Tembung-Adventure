@@ -1,4 +1,5 @@
 import type { FighterId } from "./combat";
+import { bosses, type BossElement } from "./data";
 
 export type MeleeMove = "punch" | "kick";
 export type KickStyle = "front" | "high" | "spin";
@@ -46,7 +47,7 @@ const bossKicks: Record<KickStyle, Timeline> = {
 };
 
 const heroStyles: Record<FighterId, KickStyle> = { raka: "high", nala: "front", bima: "front", sari: "front", fatih: "spin" };
-const bossStyles: readonly KickStyle[] = ["spin", "front", "high", "front", "front"];
+const bossStyles: Record<BossElement, KickStyle> = { wind: "spin", water: "front", lightning: "high", earth: "front", echo: "front" };
 
 export const initialMeleeSides: MeleeSides = { punch: "rear", kick: "rear" };
 
@@ -55,7 +56,7 @@ export function alternateMeleeSide(sides: MeleeSides, move: MeleeMove): MeleeSid
 }
 
 export const heroKickStyle = (id: FighterId, side: MeleeSide = "lead") => side === "rear" ? "front" : heroStyles[id];
-export const bossKickStyle = (stage: number, side: MeleeSide = "lead") => side === "rear" ? "front" : bossStyles[stage];
+export const bossKickStyle = (stage: number, side: MeleeSide = "lead") => side === "rear" ? "front" : bossStyles[bosses[stage].elementType];
 
 export function heroMelee(id: FighterId, move: MeleeMove, side: MeleeSide = "lead") {
   if (side === "rear") return heroRear[move];

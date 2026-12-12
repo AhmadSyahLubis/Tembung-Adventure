@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { abilityEffect } from "./abilityEffects";
+import { stageSound } from "./elementSound";
 
 describe("skill effect staging", () => {
   it("places a forward attack in front of a left-facing hero and selects both atlas poses", () => {
@@ -15,5 +16,11 @@ describe("skill effect staging", () => {
     expect([boss.x, boss.width, boss.releaseFrame, boss.fadeFrame]).toEqual([274, 198, 3, 7]);
     expect(shield.x).toBe(615);
     expect(shield.width).toBeGreaterThan(90);
+  });
+
+  it.each([[5, 3], [6, 0], [7, 2], [8, 1], [9, 4]])("uses matching elemental effects and sound for stage %s", (stage, original) => {
+    const cue = { source: "enemy", move: "ultimate", x: 480 } as const;
+    expect(abilityEffect("nala", stage, cue)).toEqual(abilityEffect("nala", original, cue));
+    expect(stageSound[stage]).toBe(stageSound[original]);
   });
 });

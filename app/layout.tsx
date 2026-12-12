@@ -12,7 +12,7 @@ const displayFont = localFont({
 
 export const metadata: Metadata = {
   title: "Tembung Adventure",
-  description: "Pilih satu dari empat pahlawan, lewati tiga wave dan bos di lima stage dari Simpang Beo hingga Kualanamu.",
+  description: "Pilih satu dari lima jagoan dan hadapi sepuluh bos dalam dua musim, dari Simpang Beo sampai Gudang Rantai.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

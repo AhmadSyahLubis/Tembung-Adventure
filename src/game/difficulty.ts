@@ -1,3 +1,5 @@
+import { seasonOneStageCount } from "./data";
+
 const difficultyOrder = ["easy", "normal", "hard", "veryHard"] as const;
 
 export type Difficulty = (typeof difficultyOrder)[number];
@@ -21,6 +23,6 @@ export const difficulties = {
   },
 } as const;
 
-export function availableDifficulties(clearedStages: number, totalStages: number): readonly Difficulty[] {
-  return clearedStages >= totalStages ? difficultyOrder : difficultyOrder.slice(0, 3);
+export function availableDifficulties(clearedStages: number): readonly Difficulty[] {
+  return clearedStages >= seasonOneStageCount ? difficultyOrder : difficultyOrder.slice(0, 3);
 }

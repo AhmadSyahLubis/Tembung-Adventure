@@ -69,27 +69,55 @@ export const fighters: Record<FighterId, FighterDefinition> = {
 export const fighterOrder: FighterId[] = ["raka", "sari", "bima", "nala", "fatih"];
 
 export const bosses = [
-  { name: "Bang Peluit", title: "Raja Palang", element: "Angin", image: "/game/enemies/boss-peluit.png", color: 0xffb35c, move: "Tiupan Peluit" },
-  { name: "Si Rawa", title: "Juru Kunci Kanal", element: "Air", image: "/game/enemies/boss-rawa.png", color: 0x70d5cf, move: "Pusaran Kanal" },
-  { name: "Guntur Kabel", title: "Si Tangan Korslet", element: "Petir", image: "/game/enemies/boss-kabel.png", color: 0xf9df70, move: "Sengat Kabel" },
-  { name: "Damar Peti", title: "Raja Palak Gambir", element: "Tanah", image: "/game/enemies/boss-peti.png", color: 0xd9a86a, move: "Hantam Peti" },
-  { name: "Arga Gema", title: "Juragan Speaker", element: "Gema", image: "/game/enemies/boss-gema.png", color: 0xc897ed, move: "Gelombang Gema" },
+  { name: "Bang Peluit", title: "Raja Palang", element: "Angin", elementType: "wind", image: "/game/enemies/boss-peluit.png", color: 0xffb35c, move: "Tiupan Peluit" },
+  { name: "Si Rawa", title: "Juru Kunci Kanal", element: "Air", elementType: "water", image: "/game/enemies/boss-rawa.png", color: 0x70d5cf, move: "Pusaran Kanal" },
+  { name: "Guntur Kabel", title: "Si Tangan Korslet", element: "Petir", elementType: "lightning", image: "/game/enemies/boss-kabel.png", color: 0xf9df70, move: "Sengat Kabel" },
+  { name: "Damar Peti", title: "Raja Palak Gambir", element: "Tanah", elementType: "earth", image: "/game/enemies/boss-peti.png", color: 0xd9a86a, move: "Hantam Peti" },
+  { name: "Arga Gema", title: "Juragan Speaker", element: "Gema", elementType: "echo", image: "/game/enemies/boss-gema.png", color: 0xc897ed, move: "Gelombang Gema" },
+  { name: "Raksa Segel", title: "Juragan Cap", element: "Tanah", elementType: "earth", image: "/game/enemies/boss-segel.png", color: 0xd9a86a, move: "Cap Batu" },
+  { name: "Rudi Giling", title: "Jagoan Cerobong", element: "Angin", elementType: "wind", image: "/game/enemies/boss-giling.png", color: 0xe0c27b, move: "Hembus Sekam" },
+  { name: "Jaka Dinamo", title: "Si Tangan Setrum", element: "Petir", elementType: "lightning", image: "/game/enemies/boss-dinamo.png", color: 0xf9df70, move: "Sengat Dinamo" },
+  { name: "Nurdin Arus", title: "Juragan Tambat", element: "Air", elementType: "water", image: "/game/enemies/boss-arus.png", color: 0x70d5cf, move: "Pusaran Tambat" },
+  { name: "Seno Rantai", title: "Juragan Gudang", element: "Gema", elementType: "echo", image: "/game/enemies/boss-rantai.png", color: 0xc897ed, move: "Dentum Rantai" },
 ] as const;
 
-export const stages = [
+export type BossElement = (typeof bosses)[number]["elementType"];
+
+type StageDefinition = {
+  name: string;
+  place: string;
+  time: string;
+  enemyCrew: string;
+  image: string;
+  story: string;
+  runnerName?: string;
+};
+
+export const stages: readonly StageDefinition[] = [
   { name: "Simpang Beo", place: "Lau Dendang", time: "Sore", enemyCrew: "peluit", image: "/game/stages/simpang-beo.png", story: "Bang Peluit dan anak buahnya bikin orang susah lewat dekat tugu beo." },
   { name: "Lau Dendang", place: "Jalur air", time: "Senja", enemyCrew: "rawa", image: "/game/stages/lau-dendang.png", story: "Si Rawa bikin kanal naik. Warga jadi tak bisa menyeberang." },
   { name: "Tembung", place: "Jalan besar", time: "Malam hujan", enemyCrew: "kabel", image: "/game/stages/tembung.png", story: "Guntur Kabel bikin lampu jalan mati hidup. Cari dia sebelum makin kacau." },
   { name: "Pajak Gambir", place: "Pasar", time: "Pagi", enemyCrew: "peti", image: "/game/stages/pajak-gambir.png", story: "Damar Peti minta uang dari pedagang dan menutup lapak dengan peti." },
   { name: "Kualanamu", place: "Batang Kuis", time: "Menjelang malam", enemyCrew: "gema", image: "/game/stages/kualanamu.png", story: "Arga Gema memasang speaker di jalan menuju Kualanamu. Cari alat terakhirnya." },
+  { name: "Kopdes Merah Putih", place: "Halaman koperasi", time: "Fajar", enemyCrew: "segel", runnerName: "Kurir Segel", image: "/game/stages/kopdes-merah-putih.png", story: "Raksa Segel menahan berkas pengiriman koperasi. Temui pengurus di halaman." },
+  { name: "Penggilingan Padi", place: "Kampung sawah", time: "Pagi", enemyCrew: "giling", runnerName: "Pelari Gilingan", image: "/game/stages/penggilingan-padi.png", story: "Rudi Giling menutup jalur keluar karung beras. Cari tahu ke mana muatannya dibawa." },
+  { name: "Bengkel Angkutan", place: "Jalur truk", time: "Siang", enemyCrew: "dinamo", runnerName: "Kurir Dinamo", image: "/game/stages/bengkel-angkutan.png", story: "Jaka Dinamo menahan truk di bengkel. Buka jalur pengiriman." },
+  { name: "Dermaga Sungai", place: "Tepi Sungai Deli", time: "Senja", enemyCrew: "arus", runnerName: "Pengintai Tambat", image: "/game/stages/dermaga-sungai.png", story: "Nurdin Arus menguasai dermaga. Ikuti jejak muatan di tepi sungai." },
+  { name: "Gudang Rantai", place: "Pergudangan", time: "Malam", enemyCrew: "rantai", runnerName: "Kurir Gudang", image: "/game/stages/gudang-rantai.png", story: "Seno Rantai menyimpan muatan warga di gudang. Buka jalan agar semuanya bisa dibawa pulang." },
+];
+
+export const seasonOneStageCount = 5;
+export const storySeasons = [
+  { label: "Musim 1", start: 0, stages: stages.slice(0, seasonOneStageCount) },
+  { label: "Musim 2", start: seasonOneStageCount, stages: stages.slice(seasonOneStageCount) },
 ] as const;
 
 export const endings: Record<FighterId, string> = {
-  raka: "Ahmad kembali ke bengkel. Untuk pertama kalinya malam itu, lampu menyala tanpa berkedip.",
-  nala: "Dinda menyeberangi Lau Dendang saat fajar. Jalur pulang kembali tenang.",
-  bima: "Anggi membuka lapak bersama para pedagang. Pajak Gambir kembali riuh oleh suara tawar-menawar.",
-  sari: "Yoga menutup alat ukurnya di Batang Kuis. Sinyal ganjil itu akhirnya hilang.",
-  fatih: "Fatih duduk di warung dekat jalan masuk Kualanamu. Kedengaran lagi angin lewat di pohon, sama ibu warung manggil orang minum kopi.",
+  raka: "Ahmad membetulkan pintu gudang yang macet, lalu ikut warga mengangkat karung pertama ke mobil Kopdes.",
+  nala: "Dinda menemani perahu muatan terakhir berlabuh. Warga yang menunggu di Kopdes akhirnya dapat beras pagi itu.",
+  bima: "Anggi ikut menimbang karung di Kopdes. Kali ini petani melihat sendiri timbangannya, dari karung pertama sampai terakhir.",
+  sari: "Yoga membetulkan radio di pos dermaga. Saat truk Kopdes berangkat, kabarnya sampai ke petani sebelum matahari terbit.",
+  fatih: "Fatih mengantar kabar ke sopir dari dermaga sampai bengkel. Begitu jalan terbuka, dia singgah dulu bawa nasi bungkus buat mereka.",
 };
 
 export const gameCredits = {

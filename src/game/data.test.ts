@@ -1,15 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { bosses, fighterOrder, fighters, stages } from "./data";
+import { bossSkills } from "./abilities";
+import { bosses, fighterOrder, fighters, stages, storySeasons } from "./data";
 
 describe("story roster", () => {
-  it("has five locations and five selectable fighters", () => {
-    expect(stages).toHaveLength(5);
+  it("keeps the five original stages and starts the second season at the Kopdes", () => {
+    expect(storySeasons.map((season) => season.stages.length)).toEqual([5, 5]);
+    expect(storySeasons.map((season) => season.start)).toEqual([0, 5]);
     expect(fighterOrder).toHaveLength(5);
-    expect(stages[0].image).toContain("simpang-beo.png");
+    expect(stages.map((stage) => stage.name)).toEqual([
+      "Simpang Beo", "Lau Dendang", "Tembung", "Pajak Gambir", "Kualanamu",
+      "Kopdes Merah Putih", "Penggilingan Padi", "Bengkel Angkutan", "Dermaga Sungai", "Gudang Rantai",
+    ]);
   });
 
   it("has a distinct named villain and asset for every stage", () => {
-    expect(new Set(bosses.map((boss) => boss.name)).size).toBe(5);
+    expect(new Set(bosses.map((boss) => boss.name)).size).toBe(stages.length);
+    expect(new Set(stages.map((stage) => stage.enemyCrew)).size).toBe(stages.length);
+    expect(bosses.map((boss) => boss.move)).toEqual(bossSkills.map((skills) => skills.special1.name));
     expect(bosses.every((boss) => boss.image.startsWith("/game/enemies/"))).toBe(true);
   });
 

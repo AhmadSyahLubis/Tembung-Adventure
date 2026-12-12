@@ -1,5 +1,6 @@
 import type { FighterId } from "./combat";
 import { abilityIds, type AbilityId } from "./abilities";
+import { bosses, type BossElement } from "./data";
 
 export const EFFECT_CELL_SIZE = 384;
 export const EFFECT_BASELINE = 344;
@@ -47,18 +48,18 @@ const heroPlacement: Record<FighterId, Record<AbilityId, Placement>> = {
   },
 };
 
-const bossPlacement: readonly (readonly Placement[])[] = [
-  [{ height: 128 }, { height: 151 }, { height: 105 }, { height: 245, grounded: true }],
-  [{ height: 150, grounded: true }, { height: 190, grounded: true }, { height: 143, grounded: true }, { height: 240, grounded: true }],
-  [{ height: 99 }, { height: 180 }, { height: 253, grounded: true }, { height: 270, grounded: true }],
-  [{ height: 152, grounded: true }, { height: 133, grounded: true }, { height: 155, grounded: true }, { height: 233, grounded: true }],
-  [{ height: 140 }, { height: 146 }, { height: 170 }, { height: 240, grounded: true }],
-];
+const bossPlacement: Record<BossElement, readonly Placement[]> = {
+  wind: [{ height: 128 }, { height: 151 }, { height: 105 }, { height: 245, grounded: true }],
+  water: [{ height: 150, grounded: true }, { height: 190, grounded: true }, { height: 143, grounded: true }, { height: 240, grounded: true }],
+  lightning: [{ height: 99 }, { height: 180 }, { height: 253, grounded: true }, { height: 270, grounded: true }],
+  earth: [{ height: 152, grounded: true }, { height: 133, grounded: true }, { height: 155, grounded: true }, { height: 233, grounded: true }],
+  echo: [{ height: 140 }, { height: 146 }, { height: 170 }, { height: 240, grounded: true }],
+};
 
 export function abilityEffect(fighter: FighterId, stage: number, cue: Cue) {
   const boss = cue.source === "enemy";
   const column = abilityIds.indexOf(cue.move);
-  const placement = boss ? bossPlacement[stage][column] : heroPlacement[fighter][cue.move];
+  const placement = boss ? bossPlacement[bosses[stage].elementType][column] : heroPlacement[fighter][cue.move];
   const range = cue.radius ?? 90;
   const diameter = (boss || cue.move === "ultimate") ? range * 2 : range;
   const width = Math.min(460, Math.max(placement.minWidth ?? 96, diameter));
