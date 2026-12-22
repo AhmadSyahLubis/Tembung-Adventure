@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { usesEncounterHazards } from "./abilities";
 import { abilityEffect } from "./abilityEffects";
+import { encounterEffectColor } from "./bossHazardDrawing";
+import { bosses } from "./data";
 import { stageSound } from "./elementSound";
 
 describe("skill effect staging", () => {
@@ -18,9 +21,11 @@ describe("skill effect staging", () => {
     expect(shield.width).toBeGreaterThan(90);
   });
 
-  it.each([[5, 3], [6, 0], [7, 2], [8, 1], [9, 4]])("uses matching elemental effects and sound for stage %s", (stage, original) => {
-    const cue = { source: "enemy", move: "ultimate", x: 480 } as const;
-    expect(abilityEffect("nala", stage, cue)).toEqual(abilityEffect("nala", original, cue));
+  it.each([[5, 3], [6, 0], [7, 2], [8, 1], [9, 4]])("uses new attack art and keeps the elemental sound at stage %s", (stage, original) => {
+    expect(usesEncounterHazards(stage, "boss")).toBe(true);
+    expect(usesEncounterHazards(original, "boss")).toBe(false);
+    expect(usesEncounterHazards(original, "miniboss")).toBe(true);
+    expect(encounterEffectColor(bosses[stage].elementType)).not.toBe(bosses[original].color);
     expect(stageSound[stage]).toBe(stageSound[original]);
   });
 });

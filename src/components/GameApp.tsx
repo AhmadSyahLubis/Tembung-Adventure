@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { GameCanvas } from "./GameCanvas";
 import { StoryView } from "./StoryView";
-import { bossSkills } from "@/game/abilities";
+import { encounterSkill } from "@/game/abilities";
 import { GameAudio, type LobbyPlayback } from "@/game/audio";
 import type { FighterId } from "@/game/combat";
-import type { BrawlState } from "@/game/brawl";
-import { bosses, endings, fighterOrder, fighters, gameCredits, stages, storySeasons } from "@/game/data";
+import { isBossKind, type BrawlState } from "@/game/brawl";
+import { bosses, endings, fighterOrder, fighters, gameCredits, seasonOneStageCount, stages, storySeasons } from "@/game/data";
+import { MAIN_BOSS_WAVE, MINI_BOSS_WAVE, miniBosses } from "@/game/encounters";
 import { availableDifficulties, difficulties, type Difficulty } from "@/game/difficulty";
 import { getStoryScene, type StoryBeat } from "@/game/story";
 import { formatStageNumber, readStoryProgress, stageStatus, storyContinuation } from "@/game/storyProgress";
@@ -186,7 +187,8 @@ export function GameApp() {
   };
   const closeStory = () => { if (storyBeat === "arrival") beginFight(stageIndex); else setScreen("result"); };
   const fullScene = getStoryScene(stageIndex, player, storyBeat);
-  const waveBeat: StoryBeat = snapshot?.wave === 1 ? "after-wave-1" : snapshot?.wave === 2 ? "after-wave-2" : "boss-entrance";
+  const waveBeat: StoryBeat = snapshot?.wave === 1 ? "after-wave-1" : snapshot?.wave === 2 ? "after-wave-2"
+    : snapshot?.wave === MINI_BOSS_WAVE - 1 ? "mini-boss-entrance" : "boss-entrance";
   const waveScene = getStoryScene(stageIndex, player, waveBeat);
   const advanceStory = () => { if (storyLine < fullScene.lines.length - 1) setStoryLine(storyLine + 1); else closeStory(); };
   const advanceWaveDialogue = () => {
@@ -194,19 +196,27 @@ export function GameApp() {
     else { setDialogueOpen(false); setContinueToken((token) => token + 1); }
   };
   const currentStage = stages[stageIndex];
-  const runnerHint = currentStage.runnerName ? "Kurir kabur saat terkena serangan" : "Bocil usil kabur setelah tertangkap";
+  const runnerHint = currentStage.runnerName ? "Kurir kabur setelah HP-nya habis" : "Bocil usil kabur setelah tertangkap";
   const crewLabel = currentStage.runnerName ? "Penjaga & kurir" : "Preman & bocil usil";
   const currentFighter = fighters[player];
   const difficultyOptions = availableDifficulties(Math.max(...Object.values(progress)));
   const boss = bosses[stageIndex];
-  const alive = snapshot?.enemies.filter((enemy) => enemy.hp > 0).length ?? 0;
-  const activeBoss = snapshot?.enemies.find((enemy) => enemy.kind === "boss");
+  const miniBoss = miniBosses[stageIndex];
+  const enemies = snapshot?.enemies ?? [];
+  const alive = enemies.filter((enemy) => enemy.hp > 0).length;
+  const enemyHp = enemies.reduce((total, enemy) => total + enemy.hp, 0);
+  const enemyMaxHp = enemies.reduce((total, enemy) => total + enemy.maxHp, 0);
+  const activeBoss = enemies.find((enemy) => isBossKind(enemy.kind));
+  const miniWave = snapshot?.wave === MINI_BOSS_WAVE;
   const bossCharge = activeBoss?.cast && activeBoss.hp > 0
     ? Math.min(100, (activeBoss.cast.duration - activeBoss.actionTime) / activeBoss.cast.windup * 100)
     : 0;
   const bossStatus = activeBoss?.hp === 0 ? "Tumbang" : activeBoss?.cast
-    ? bossSkills[stageIndex][activeBoss.cast.move].name
-    : activeBoss?.action === "guard" ? "Menangkis" : "Tiga skill dan satu ultimate";
+    ? encounterSkill(stageIndex, miniWave ? "miniboss" : "boss", activeBoss.cast.move).name
+    : activeBoss?.action === "guard" ? "Menangkis" : miniWave ? miniBoss.skill.name : "Tiga skill dan satu ultimate";
+  const opponent = miniWave ? miniBoss : boss;
+  const opponentPortrait = miniWave ? `/game/enemies/minibosses/${currentStage.enemyCrew}/portrait.png` : boss.image;
+  const opponentSkill = miniWave ? miniBoss.skill.name : boss.move;
 
   return <main ref={screenRoot} className="app-frame" data-fullscreen={fullscreen}>
     <dialog ref={landscapePrompt} className="landscape-prompt" aria-labelledby="landscape-title" aria-describedby="landscape-description" onCancel={(event) => event.preventDefault()}>
@@ -238,7 +248,7 @@ export function GameApp() {
     </section>}
 
     {screen === "map" && <section className="panel-screen map-screen"><div className="screen-head"><button type="button" className="back-button" onClick={() => setScreen("select")}>← Petarung</button><span>PETA CERITA</span><button type="button" className="icon-button" onClick={toggleLobbySound} aria-label={lobbySoundLabel} title={lobbySoundLabel}>{lobbyPlayback === "playing" ? "♪" : "♪̸"}</button></div>
-      <div className="section-intro compact"><p className="eyebrow">{currentFighter.name} / {currentFighter.element}</p><h2>Sepuluh tempat. <em>Dua musim.</em></h2><p>Bereskan tiga gelombang anak buah, lalu kalahkan bos untuk membuka tempat berikutnya.</p></div>
+      <div className="section-intro compact"><p className="eyebrow">{currentFighter.name} / {currentFighter.element}</p><h2>Sepuluh tempat. <em>Dua musim.</em></h2><p>Bereskan tiga gelombang anak buah, lalu kalahkan minibos dan bos utama untuk membuka tempat berikutnya.</p></div>
       <fieldset className="difficulty-picker">
         <legend>Tingkat kesulitan</legend>
         <div className="difficulty-options">
@@ -273,7 +283,7 @@ export function GameApp() {
 
     {screen === "fight" && <section className="fight-screen" data-fullscreen={fullscreen}>
       <img className="fight-backdrop" src={currentStage.image} alt="" />
-      <div className="fight-board">
+      <div className="fight-board" inert={dialogueOpen}>
         <GameCanvas key={fightKey} player={player} stageIndex={stageIndex} difficulty={difficulty} paused={paused || needsLandscape} continueToken={continueToken} hero={snapshot?.hero} controlsLocked={paused || dialogueOpen || needsLandscape} onSnapshot={onGameSnapshot} onEvent={(event, fighter) => audio.current?.play(event, fighter)} onFinish={finishFight} />
         <header className="fight-topline">
           <button type="button" className="back-button" onClick={() => leaveStage("map")}>← Peta</button>
@@ -285,11 +295,18 @@ export function GameApp() {
           </div>
         </header>
         {snapshot && <div className="fight-hud"><div className="hud-side"><div className="hud-name"><strong>{currentFighter.name}</strong><span>{currentFighter.element}</span></div><div className="hp-track"><span style={{ width: `${snapshot.hero.hp / snapshot.hero.maxHp * 100}%` }} /></div></div>
-          <div className="hud-center"><span>GELOMBANG {snapshot.wave} / 4</span><strong>{alive}</strong><span>MUSUH TERSISA</span></div><div className="hud-side right"><div className="hud-name"><strong>{snapshot.wave === 4 ? boss.name : "GEROMBOLAN"}</strong><span>{snapshot.wave === 4 ? boss.element : crewLabel}</span></div><div className="hp-track"><span style={{ width: `${activeBoss ? activeBoss.hp / activeBoss.maxHp * 100 : Math.max(0, alive / snapshot.enemies.length * 100)}%` }} /></div><div className="meter-track"><span style={{ width: `${snapshot.wave === 4 ? bossCharge : snapshot.wave / 4 * 100}%` }} /></div><small>{snapshot.wave === 4 ? bossStatus : runnerHint}</small></div></div>}
+          <div className="hud-center"><span>GELOMBANG {snapshot.wave} / {MAIN_BOSS_WAVE}</span><strong>{alive}</strong><span>MUSUH TERSISA</span></div>
+          <div className="hud-side right">
+            <div className="hud-name"><strong>{activeBoss ? activeBoss.name : "GEROMBOLAN"}</strong><span>{activeBoss ? opponent.element : crewLabel}</span></div>
+            <div className="hp-track"><span style={{ width: `${enemyHp / Math.max(1, enemyMaxHp) * 100}%` }} /></div>
+            <div className="meter-track"><span style={{ width: `${activeBoss ? bossCharge : snapshot.wave / MAIN_BOSS_WAVE * 100}%` }} /></div>
+            <small>{activeBoss ? bossStatus : runnerHint}</small>
+          </div>
+        </div>}
         {paused && <div className="pause-overlay"><p className="eyebrow">JEDA</p><h2>Tarik napas.</h2><button type="button" className="primary-button" onClick={() => setPaused(false)}>Lanjut <span>→</span></button><button type="button" className="secondary-button" onClick={() => leaveStage("map")}>Keluar arena</button></div>}
-        {dialogueOpen && snapshot?.phase === "dialogue" && <StoryView scene={waveScene} lineIndex={dialogueLine} onNext={advanceWaveDialogue} onSkip={() => { setDialogueOpen(false); setContinueToken((token) => token + 1); }} overlay />}
         <div className="fight-bottom">A/D jalan · W lompat · J pukul · K tendang · L tahan</div>
       </div>
+      {dialogueOpen && snapshot?.phase === "dialogue" && <StoryView scene={waveScene} lineIndex={dialogueLine} onNext={advanceWaveDialogue} onSkip={() => { setDialogueOpen(false); setContinueToken((token) => token + 1); }} overlay />}
     </section>}
 
     {screen === "result" && <section className="result-screen" style={{ backgroundImage: `linear-gradient(90deg, #11151bf5, #11151ba8), url('${currentStage.image}')` }}>
@@ -298,14 +315,14 @@ export function GameApp() {
         <h2>{won ? continuation.nextStage === null ? "AMAN!" : "AMAN, LANJUT!" : "COBA LAGI."}</h2>
         <p>{won
           ? `${boss.name} sudah kalah. ${continuation.nextStage === null ? "Warga bisa membawa pulang muatannya." : `${currentFighter.name} bisa lanjut ke ${stages[continuation.nextStage].name}.`}`
-          : `Anak buah ${boss.name} masih ramai. Coba lagi, lalu hadapi jurus ${boss.move}.`}</p>
+          : `Coba lagi dan bersiap hadapi jurus ${opponentSkill} dari ${opponent.name}.`}</p>
         <div className="result-actions">
           <button type="button" className="primary-button" onClick={nextFromResult}>{won ? continuation.label : "Peta Cerita"}<span>→</span></button>
           <button type="button" className="secondary-button" onClick={() => beginFight(stageIndex)}>Ulangi Stage</button>
           <button type="button" className="text-button" onClick={() => leaveStage("home")}>Menu utama</button>
         </div>
       </div>
-      <img className="result-portrait" src={won ? currentFighter.portrait : boss.image} alt={won ? currentFighter.name : boss.name} />
+      <img className="result-portrait" src={won ? currentFighter.portrait : opponentPortrait} alt={won ? currentFighter.name : opponent.name} data-season-two-boss={!won && !miniWave && stageIndex >= seasonOneStageCount || undefined} />
     </section>}
 
     {screen === "ending" && <section className="ending-screen" style={{ backgroundImage: `linear-gradient(#10151bc9, #10151bf4), url('${currentStage.image}')` }}><p className="eyebrow">STAGE {formatStageNumber(stageIndex)} / TAMAT</p><h2>Gema <em>mereda.</em></h2><p>{endings[player]}</p><div className="ending-credits"><span>KREDIT GAME</span><h3>{gameCredits.name}</h3><p>{gameCredits.role}</p><nav aria-label="Profil pembuat game">{gameCredits.links.map((link) => <a key={link.label} href={link.href} target={link.href.startsWith("mailto:") ? undefined : "_blank"} rel={link.href.startsWith("mailto:") ? undefined : "noopener noreferrer"}><strong>{link.label}</strong><small>{link.detail}</small></a>)}</nav></div><button type="button" className="primary-button" onClick={() => leaveStage("home")}>Kembali ke Menu <span>→</span></button></section>}

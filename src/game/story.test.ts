@@ -1,16 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { bosses, fighterOrder, stages } from "./data";
+import { miniBosses } from "./encounters";
 import { getStoryScene } from "./story";
 
 describe("story scenes", () => {
   it("gives each stage a location arrival, two wave talks, boss confrontation and aftermath", () => {
     for (const stage of stages.keys()) {
-      for (const beat of ["arrival", "after-wave-1", "after-wave-2", "boss-entrance", "boss-defeat"] as const) {
+      for (const beat of ["arrival", "after-wave-1", "after-wave-2", "mini-boss-entrance", "boss-entrance", "boss-defeat"] as const) {
         const scene = getStoryScene(stage, "raka", beat);
         expect(scene.lines.length).toBeGreaterThanOrEqual(2);
         expect(scene.lines.some((line) => line.speaker === "Ahmad")).toBe(true);
       }
       expect(getStoryScene(stage, "raka", "boss-entrance").lines.some((line) => line.speaker === bosses[stage].name)).toBe(true);
+    }
+  });
+
+  it("hands the conversation from the fallen mini-boss to the standing main boss", () => {
+    for (const stage of stages.keys()) {
+      const entrance = getStoryScene(stage, "raka", "mini-boss-entrance");
+      const handoff = getStoryScene(stage, "raka", "boss-entrance");
+      const folder = `/game/enemies/minibosses/${stages[stage].enemyCrew}`;
+      expect(entrance.lines[0]).toMatchObject({ speaker: miniBosses[stage].name, portrait: `${folder}/portrait.png` });
+      expect(handoff.lines[0]).toMatchObject({ speaker: miniBosses[stage].name, portrait: `${folder}/grounded.png`, defeated: true });
+      expect(handoff.lines[1]).toMatchObject({ speaker: bosses[stage].name, portrait: bosses[stage].image });
     }
   });
 

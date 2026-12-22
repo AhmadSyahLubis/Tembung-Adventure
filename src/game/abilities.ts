@@ -1,3 +1,6 @@
+import { seasonOneStageCount } from "./data";
+import { miniBosses, seasonTwoBossSkills } from "./encounters";
+
 export const abilityIds = ["special1", "special2", "special3", "ultimate"] as const;
 export const ABILITY_ART_HEIGHT = 362;
 export type AbilityId = (typeof abilityIds)[number];
@@ -14,12 +17,12 @@ export function abilityFrame(cast: AbilityCast, remaining: number) {
 }
 
 type BossEffect = "push" | "pull" | "slow" | "drain" | "chip" | "echo" | "stagger";
-type Shape = "line" | "burst" | "target";
+type Shape = "line" | "burst" | "target" | "ring" | "pair" | "ground";
 
 export type BossSkill = {
   name: string;
   shape: Shape;
-  /** Distance in front for a line, radius for a burst or marked target. */
+  /** Forward distance for a line or ground attack, outer radius otherwise. */
   reach: number;
   damage: number;
   effect: BossEffect;
@@ -27,7 +30,7 @@ export type BossSkill = {
   windup: number;
 };
 
-type BossSkillSet = Record<AbilityId, BossSkill>;
+export type BossSkillSet = Record<AbilityId, BossSkill>;
 
 export const bossSkills: readonly BossSkillSet[] = [
   {
@@ -60,34 +63,47 @@ export const bossSkills: readonly BossSkillSet[] = [
     special3: { name: "Umpan Balik", shape: "target", reach: 67, damage: 12, effect: "pull", power: 92, windup: 0.46 },
     ultimate: { name: "Gema Pecah", shape: "target", reach: 118, damage: 25, effect: "echo", power: 1.45, windup: 0.9 },
   },
-  {
-    special1: { name: "Cap Batu", shape: "line", reach: 155, damage: 11, effect: "chip", power: 3, windup: 0.36 },
-    special2: { name: "Dorong Palet", shape: "line", reach: 206, damage: 13, effect: "push", power: 68, windup: 0.41 },
-    special3: { name: "Injak Lantai", shape: "burst", reach: 145, damage: 13, effect: "slow", power: 1.35, windup: 0.48 },
-    ultimate: { name: "Segel Tanah", shape: "burst", reach: 185, damage: 26, effect: "chip", power: 8, windup: 0.88 },
-  },
-  {
-    special1: { name: "Hembus Sekam", shape: "line", reach: 190, damage: 10, effect: "push", power: 60, windup: 0.34 },
-    special2: { name: "Sabet Cerobong", shape: "burst", reach: 125, damage: 11, effect: "stagger", power: 0.35, windup: 0.28 },
-    special3: { name: "Badai Gilingan", shape: "line", reach: 272, damage: 11, effect: "push", power: 98, windup: 0.45 },
-    ultimate: { name: "Puting Sekam", shape: "burst", reach: 165, damage: 24, effect: "push", power: 124, windup: 0.82 },
-  },
-  {
-    special1: { name: "Sengat Dinamo", shape: "line", reach: 195, damage: 12, effect: "drain", power: 24, windup: 0.29 },
-    special2: { name: "Percik Aki", shape: "burst", reach: 122, damage: 13, effect: "stagger", power: 0.44, windup: 0.35 },
-    special3: { name: "Sambar Garasi", shape: "target", reach: 62, damage: 16, effect: "drain", power: 13, windup: 0.5 },
-    ultimate: { name: "Lonjakan Arus", shape: "target", reach: 108, damage: 26, effect: "drain", power: 44, windup: 0.78 },
-  },
-  {
-    special1: { name: "Pusaran Tambat", shape: "burst", reach: 156, damage: 12, effect: "slow", power: 1.85, windup: 0.38 },
-    special2: { name: "Ombak Tongkang", shape: "line", reach: 247, damage: 13, effect: "push", power: 62, windup: 0.35 },
-    special3: { name: "Tarik Tambatan", shape: "target", reach: 76, damage: 12, effect: "pull", power: 92, windup: 0.49 },
-    ultimate: { name: "Gelombang Deli", shape: "line", reach: 286, damage: 26, effect: "slow", power: 2.85, windup: 0.85 },
-  },
-  {
-    special1: { name: "Dentum Rantai", shape: "line", reach: 198, damage: 13, effect: "echo", power: 1.15, windup: 0.32 },
-    special2: { name: "Guncang Gudang", shape: "burst", reach: 128, damage: 15, effect: "stagger", power: 0.52, windup: 0.28 },
-    special3: { name: "Sentak Rantai", shape: "target", reach: 74, damage: 14, effect: "pull", power: 100, windup: 0.46 },
-    ultimate: { name: "Gema Rantai", shape: "target", reach: 128, damage: 28, effect: "echo", power: 1.55, windup: 0.9 },
-  },
+  ...seasonTwoBossSkills,
 ];
+
+
+export function encounterSkill(stage: number, kind: "boss" | "miniboss", move: AbilityId): BossSkill {
+  return kind === "miniboss" ? miniBosses[stage].skill : bossSkills[stage][move];
+}
+
+export function usesEncounterHazards(stage: number, kind: "boss" | "miniboss") {
+  return kind === "miniboss" || stage >= seasonOneStageCount;
+}
+
+export type HazardZone = Readonly<{ left: number; right: number }>;
+
+export type BossHazard = Readonly<{
+  shape: Shape;
+  center: number;
+  radius: number;
+  zones: readonly HazardZone[];
+}>;
+
+export function bossHazard(skill: BossSkill, bossX: number, heroX: number, facing: 1 | -1): BossHazard {
+  const { shape, reach } = skill;
+  const forward = shape === "line" || shape === "ground";
+  const radius = forward ? reach / 2 : reach;
+  const center = shape === "target" || shape === "pair" ? heroX : bossX + (forward ? facing * radius : 0);
+  const zone = (x: number): HazardZone => ({ left: x - radius, right: x + radius });
+  if (shape === "ring") {
+    const inner = reach * 0.48;
+    return { shape, center, radius, zones: [
+      { left: center - reach, right: center - inner },
+      { left: center + inner, right: center + reach },
+    ] };
+  }
+  if (shape === "pair") {
+    const offset = reach * 1.65;
+    return { shape, center, radius, zones: [zone(center - offset), zone(center + offset)] };
+  }
+  return { shape, center, radius, zones: [zone(center)] };
+}
+
+export function bossHazardHits(hazard: BossHazard, x: number, y: number) {
+  return y < (hazard.shape === "ground" ? 24 : 52) && hazard.zones.some((zone) => x >= zone.left && x <= zone.right);
+}

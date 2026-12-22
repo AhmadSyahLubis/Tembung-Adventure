@@ -1,5 +1,5 @@
 import type { FighterId } from "./combat";
-import type { BrawlEvent } from "./brawl";
+import { isBossKind, type BrawlEvent } from "./brawl";
 import { isAbility } from "./abilities";
 import { elementalCues, fighterSound, stageSound } from "./elementSound";
 import { lobbyMusic, musicNotes, noteFrequency, stageMusic } from "./music";
@@ -11,12 +11,12 @@ export type LobbyPlayback = "idle" | "loading" | "playing" | "unavailable";
 
 export function fightSoundNames(event: BrawlEvent, fighter: FighterId, stage: number): string[] {
   if (event.type === "shield" || event.type === "dash") return [];
-  if (event.type === "land") return [`land_${event.kind === "boss" || event.kind === "preman" ? event.kind : "hero"}`];
+  if (event.type === "land") return [`land_${isBossKind(event.kind) ? "boss" : event.kind === "preman" ? "preman" : "hero"}`];
   if (event.type === "charge") return [event.move === "ultimate" ? "charge_ultimate" : "charge_skill"];
   if (event.type !== "attack") return [event.type];
 
   const cues = event.finisher ? [`finisher_${event.finisher}`] : [];
-  const role = event.kind === "boss" ? "boss" : "hero";
+  const role = isBossKind(event.kind) ? "boss" : "hero";
   if (isAbility(event.move)) {
     const variant = event.source === "hero" ? fighterSound[fighter] : `boss_${stageSound[stage]}`;
     cues.push(`elem_${variant}_${event.move}`);

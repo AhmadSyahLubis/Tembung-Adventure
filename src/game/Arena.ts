@@ -1,7 +1,8 @@
 import * as Phaser from "phaser";
 import type { Controls, FighterId } from "./combat";
-import { advanceBrawl, clearMeleeInput, createBrawl, stepBrawl, type BrawlEnemy, type BrawlEvent, type BrawlState } from "./brawl";
-import { bosses, fighters, stages } from "./data";
+import { advanceBrawl, clearMeleeInput, createBrawl, isBossKind, stepBrawl, type BrawlEnemy, type BrawlEvent, type BrawlState } from "./brawl";
+import { bosses, fighters, seasonOneStageCount, stages } from "./data";
+import { MAIN_BOSS_WAVE, MINI_BOSS_WAVE, miniBosses } from "./encounters";
 import type { Difficulty } from "./difficulty";
 import { BOCIL_STARTLE_TIME, enemyPose } from "./enemyPose";
 import { fighterAssetId, poseAsset } from "./FighterView";
@@ -9,9 +10,10 @@ import { poseForMotion } from "./spritePose";
 import { WALK_BASELINE, WALK_FRAME_SIZE, walkFrame } from "./walkCycle";
 import { MELEE_ART_HEIGHT, MELEE_BASELINE, MELEE_CELL_SIZE, MELEE_REAR_CELL_WIDTH, bossMelee, heroMelee, isMeleeMove, meleeAtlasFrame } from "./meleeMotion";
 import { GUARD_ART_HEIGHT, GUARD_BASELINE, GUARD_CELL_SIZE, GUARD_TRANSITION, bossGuardFrame, guardFrame } from "./guardAnimation";
-import { ABILITY_ART_HEIGHT, abilityFrame, bossSkills, isAbility } from "./abilities";
+import { ABILITY_ART_HEIGHT, abilityFrame, encounterSkill, isAbility, usesEncounterHazards } from "./abilities";
 import { ARENA_FLOOR, ARENA_HEIGHT, ARENA_WIDTH, arenaViewport } from "./arenaViewport";
 import { EFFECT_BASELINE, EFFECT_CELL_SIZE, abilityEffect } from "./abilityEffects";
+import { drawHazardRelease, drawHazardWarning, encounterEffectColor } from "./bossHazardDrawing";
 import { ENEMY_FALL_ART_HEIGHT, ENEMY_FALL_BASELINE, ENEMY_FALL_CELL_SIZE, bossDefeatArt, enemyFallPose } from "./enemyDefeat";
 import { HERO_FALL_ART_HEIGHT, HERO_FALL_BASELINE, HERO_FALL_CELL_HEIGHT, HERO_FALL_CELL_WIDTH, heroFallPose } from "./heroDefeat";
 import { CROUCH_CELL_SIZE, crouchFrame } from "./crouchAnimation";
@@ -23,6 +25,7 @@ export type ArenaOptions = {
 };
 type EnemyView = { image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; bar: Phaser.GameObjects.Graphics; previous?: Phaser.GameObjects.Image; fade: number; strikeNumber: number };
 const STRIKE_BLEND_TIME = 0.065;
+const SEASON_TWO_BOSS_HEIGHTS = [172, 167, 175, 171, 176];
 
 function copyPose(source: Phaser.GameObjects.Image, target: Phaser.GameObjects.Image) {
   target.setTexture(source.texture.key, source.frame.name)
@@ -55,21 +58,28 @@ export class Arena extends Phaser.Scene {
 
   preload() {
     const stage = stages[this.options.stageIndex];
+    const miniFolder = `/game/enemies/minibosses/${stage.enemyCrew}`;
     this.load.image("stage", stage.image);
     this.load.image("boss", bosses[this.options.stageIndex].image);
+    this.load.image("miniboss", `${miniFolder}/portrait.png`);
     const fallCell = { frameWidth: ENEMY_FALL_CELL_SIZE, frameHeight: ENEMY_FALL_CELL_SIZE };
     this.load.spritesheet("boss-fall", bossDefeatArt(stage.enemyCrew).atlas, fallCell);
+    this.load.spritesheet("miniboss-fall", `${miniFolder}/fall.png`, fallCell);
     this.load.spritesheet("preman-fall", `/game/enemies/crews/${stage.enemyCrew}/preman-fall.png`, fallCell);
     const skillCell = { frameWidth: WALK_FRAME_SIZE, frameHeight: WALK_FRAME_SIZE };
     const guardCell = { frameWidth: GUARD_CELL_SIZE, frameHeight: GUARD_CELL_SIZE };
     this.load.spritesheet("boss-skills", `/game/enemies/skills/${stage.enemyCrew}.png`, skillCell);
     this.load.spritesheet("boss-guard", `/game/enemies/guard/${stage.enemyCrew}.png`, guardCell);
+    this.load.spritesheet("miniboss-skills", `${miniFolder}/skills.png`, skillCell);
+    this.load.spritesheet("miniboss-guard", `${miniFolder}/guard.png`, guardCell);
     const effectCell = { frameWidth: EFFECT_CELL_SIZE, frameHeight: EFFECT_CELL_SIZE };
-    this.load.spritesheet("boss-effects", `/game/effects/bosses/${stage.enemyCrew}.png`, effectCell);
+    if (this.options.stageIndex < seasonOneStageCount) this.load.spritesheet("boss-effects", `/game/effects/bosses/${stage.enemyCrew}.png`, effectCell);
     for (const kind of ["preman", "bocil"] as const) {
       this.load.spritesheet(`${kind}-moves`, `/game/enemies/crews/${stage.enemyCrew}/${kind}.png`, { frameWidth: 512, frameHeight: 512 });
     }
-    this.load.spritesheet("boss-moves", bosses[this.options.stageIndex].image.replace(".png", "-moves.png"), { frameWidth: 627, frameHeight: 627 });
+    const bossMoveCell = { frameWidth: 627, frameHeight: 627 };
+    this.load.spritesheet("boss-moves", bosses[this.options.stageIndex].image.replace(".png", "-moves.png"), bossMoveCell);
+    this.load.spritesheet("miniboss-moves", `${miniFolder}/moves.png`, bossMoveCell);
     const id = this.options.player;
     this.load.spritesheet("hero-effects", `/game/effects/fighters/${fighterAssetId(id)}.png`, effectCell);
     this.load.image(`${id}-idle`, fighters[id].portrait);
@@ -81,15 +91,21 @@ export class Arena extends Phaser.Scene {
     for (const move of ["punch", "kick"] as const) {
       this.load.spritesheet(`${id}-${move}-cycle`, `/game/fighters/melee/${fighterAssetId(id)}-${move}.webp`, meleeCell);
       this.load.spritesheet(`boss-${move}-cycle`, `/game/enemies/melee/${stage.enemyCrew}-${move}.webp`, meleeCell);
+      this.load.spritesheet(`miniboss-${move}-cycle`, `${miniFolder}/${move}.webp`, meleeCell);
     }
     const rearCell = { frameWidth: MELEE_REAR_CELL_WIDTH, frameHeight: MELEE_CELL_SIZE };
     this.load.spritesheet(`${id}-rear-cycle`, `/game/fighters/melee/${fighterAssetId(id)}-rear.webp`, rearCell);
     this.load.spritesheet("boss-rear-cycle", `/game/enemies/melee/${stage.enemyCrew}-rear.webp`, rearCell);
+    this.load.spritesheet("miniboss-rear-cycle", `${miniFolder}/rear.webp`, rearCell);
     this.load.image(`${id}-jump`, poseAsset(id, "jump"));
     this.load.spritesheet("hero-fall", `/game/fighters/defeat/${fighterAssetId(id)}.webp`, { frameWidth: HERO_FALL_CELL_WIDTH, frameHeight: HERO_FALL_CELL_HEIGHT });
   }
 
   create() {
+    const secondSeason = this.options.stageIndex >= seasonOneStageCount;
+    for (const key of this.textures.getTextureKeys()) {
+      if (key.startsWith("miniboss") || (secondSeason && key.startsWith("boss"))) this.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
     const camera = this.cameras.main.setBackgroundColor("#1d202a");
     const backdrop = this.add.image(ARENA_WIDTH / 2, ARENA_HEIGHT / 2, "stage").setDepth(0);
     const shade = this.add.graphics().setDepth(1);
@@ -108,7 +124,7 @@ export class Arena extends Phaser.Scene {
     this.heroPrevious = this.add.image(210, ARENA_FLOOR, `${this.options.player}-idle`).setOrigin(0.5, 1).setDepth(4.9).setAlpha(0);
     this.bossWarning = this.add.graphics().setDepth(3);
     this.bossCue = this.add.text(480, 218, "", { fontFamily: "Arial Black, sans-serif", fontSize: "19px", color: "#fff0c9", stroke: "#131923", strokeThickness: 5 }).setOrigin(0.5).setDepth(13).setVisible(false);
-    this.banner = this.add.text(480, 166, "GELOMBANG 1 / 4", { fontFamily: "Arial Black, sans-serif", fontSize: "25px", color: "#fff5d9", stroke: "#15202a", strokeThickness: 6 }).setOrigin(0.5).setDepth(20);
+    this.banner = this.add.text(480, 166, `GELOMBANG 1 / ${MAIN_BOSS_WAVE}`, { fontFamily: "Arial Black, sans-serif", fontSize: "25px", color: "#fff5d9", stroke: "#15202a", strokeThickness: 6 }).setOrigin(0.5).setDepth(20);
     this.tweens.add({ targets: this.banner, alpha: 0, delay: 900, duration: 360 });
     this.options.onSnapshot(this.snapshot());
   }
@@ -119,7 +135,9 @@ export class Arena extends Phaser.Scene {
 
   private effect(event: BrawlEvent) {
     if (event.type === "wave") {
-      this.banner.setText(this.brawl.wave === 4 ? `${bosses[this.options.stageIndex].name.toUpperCase()} MUNCUL` : `GELOMBANG ${this.brawl.wave} / 4`).setAlpha(1).setScale(0.8);
+      const { wave } = this.brawl;
+      const encounter = wave >= MINI_BOSS_WAVE ? this.brawl.enemies[0].name : undefined;
+      this.banner.setText(encounter ? `${encounter.toUpperCase()} MUNCUL` : `GELOMBANG ${wave} / ${MAIN_BOSS_WAVE}`).setAlpha(1).setScale(0.8);
       this.tweens.add({ targets: this.banner, scale: 1, alpha: 0, duration: 1400, ease: "Back.Out" });
       return;
     }
@@ -137,6 +155,20 @@ export class Arena extends Phaser.Scene {
     if (!["attack", "hit", "guard", "ko", "shield", "dash"].includes(event.type)) return;
     const ability = isAbility(event.move) ? event.move : null;
     if (event.type === "attack" && ability) {
+      const stage = this.options.stageIndex;
+      const { kind, hazard } = event;
+      if (hazard && isBossKind(kind) && usesEncounterHazards(stage, kind)) {
+        const { elementType, color } = bosses[stage];
+        const miniColor = kind === "miniboss" ? color : undefined;
+        const graphics = this.add.graphics().setDepth(11);
+        const render = (progress: number) => {
+          graphics.clear();
+          drawHazardRelease(graphics, hazard, elementType, progress, event.facing ?? 1, miniColor);
+        };
+        render(0);
+        this.tweens.addCounter({ from: 0, to: 1, duration: ability === "ultimate" ? 620 : 415, ease: "Quad.In", onUpdate: (tween) => render(tween.getValue() ?? 1), onComplete: () => graphics.destroy() });
+        return;
+      }
       const key = event.source === "hero" ? "hero-effects" : "boss-effects";
       if (this.textures.exists(key)) {
         const visual = abilityEffect(this.options.player, this.options.stageIndex, { ...event, move: ability });
@@ -160,7 +192,7 @@ export class Arena extends Phaser.Scene {
         return;
       }
     }
-    const color = event.source === "hero" ? fighters[this.options.player].accentRgb : event.kind === "boss" || event.attackKind === "special" ? bosses[this.options.stageIndex].color : 0xf3d6a1;
+    const color = event.source === "hero" ? fighters[this.options.player].accentRgb : isBossKind(event.kind) || event.attackKind === "special" ? bosses[this.options.stageIndex].color : 0xf3d6a1;
     const strikeX = event.kickStyle && event.facing ? event.x + event.facing * 74 : event.x;
     const effectY = event.type === "shield" ? 390 : event.kickStyle === "high" || event.kickStyle === "spin" ? 312 : 365;
     const effect = this.add.graphics().setPosition(strikeX, effectY).setDepth(12);
@@ -252,25 +284,29 @@ export class Arena extends Phaser.Scene {
   }
 
   private drawEnemy(enemy: BrawlEnemy, time: number, delta: number) {
+    const stageIndex = this.options.stageIndex;
+    const kind = enemy.kind;
+    const boss = isBossKind(kind);
+    const secondSeasonCrew = stageIndex >= seasonOneStageCount;
+    const height = kind === "miniboss" ? miniBosses[stageIndex].height : kind === "boss"
+      ? (SEASON_TWO_BOSS_HEIGHTS[stageIndex - seasonOneStageCount] ?? 187)
+      : kind === "bocil" ? (secondSeasonCrew ? 144 : 103) : 151;
     let view = this.enemyViews.get(enemy.id);
     if (!view) {
-      const image = enemy.kind === "boss"
-        ? this.add.image(enemy.x, ARENA_FLOOR, "boss")
-        : this.add.image(enemy.x, ARENA_FLOOR, `${enemy.kind}-moves`, 0);
+      const image = boss ? this.add.image(enemy.x, ARENA_FLOOR, kind) : this.add.image(enemy.x, ARENA_FLOOR, `${kind}-moves`, 0);
+      const shadowWidth = kind === "boss" ? 125 * height / 187 : kind === "miniboss" ? 104 : 86;
       view = {
-        shadow: this.add.ellipse(enemy.x, 465, enemy.kind === "boss" ? 125 : 86, 14, 0x05070b, 0.5).setDepth(2),
+        shadow: this.add.ellipse(enemy.x, 465, shadowWidth, 14, 0x05070b, 0.5).setDepth(2),
         image: image.setDepth(4), bar: this.add.graphics().setDepth(8), fade: 0, strikeNumber: 0,
-        previous: enemy.kind === "boss" ? this.add.image(enemy.x, ARENA_FLOOR, "boss").setDepth(3.9).setAlpha(0) : undefined,
+        previous: boss ? this.add.image(enemy.x, ARENA_FLOOR, kind).setDepth(3.9).setAlpha(0) : undefined,
       };
       this.enemyViews.set(enemy.id, view);
     }
     const { image, shadow, bar, previous } = view;
-    const secondSeasonCrew = stages[this.options.stageIndex].runnerName !== undefined;
-    const height = enemy.kind === "boss" ? 187 : enemy.kind === "bocil" ? (secondSeasonCrew ? 144 : 103) : 151;
     if (enemy.kind !== "bocil" && enemy.hp <= 0) {
       previous?.setAlpha(0);
       const fall = enemyFallPose(enemy.kind, enemy.downTime, enemy.x, enemy.facing);
-      const alpha = enemy.kind === "boss" ? 1 : Math.max(0.42, 1 - Math.max(0, enemy.downTime - 0.7) * 0.8);
+      const alpha = boss ? 1 : Math.max(0.42, 1 - Math.max(0, enemy.downTime - 0.7) * 0.8);
       image.setTexture(`${enemy.kind}-fall`, fall.frame)
         .setOrigin(0.5, ENEMY_FALL_BASELINE / ENEMY_FALL_CELL_SIZE)
         .setPosition(fall.x, ARENA_FLOOR)
@@ -283,23 +319,23 @@ export class Arena extends Phaser.Scene {
       return;
     }
     const pose = enemyPose(enemy, secondSeasonCrew);
-    const guarding = enemy.kind === "boss" && enemy.action === "guard";
-    const melee = enemy.kind === "boss" && enemy.action === "attack" && isMeleeMove(enemy.attackKind) ? enemy.attackKind : null;
+    const guarding = boss && enemy.action === "guard";
+    const melee = boss && enemy.action === "attack" && isMeleeMove(enemy.attackKind) ? enemy.attackKind : null;
     if (previous && melee && enemy.strikeNumber !== view.strikeNumber && image.texture.key.endsWith("-cycle")) {
       copyPose(image, previous);
       view.fade = STRIKE_BLEND_TIME;
     }
     view.strikeNumber = enemy.strikeNumber;
     view.fade = melee ? Math.max(0, view.fade - Math.min(delta, 80) / 1000) : 0;
-    if (enemy.cast) image.setTexture("boss-skills", abilityFrame(enemy.cast, enemy.actionTime));
-    else if (guarding) image.setTexture("boss-guard", bossGuardFrame(enemy.actionTime));
+    if (enemy.cast) image.setTexture(`${kind}-skills`, abilityFrame(enemy.cast, enemy.actionTime));
+    else if (guarding) image.setTexture(`${kind}-guard`, bossGuardFrame(enemy.actionTime));
     else if (melee) {
       const side = enemy.meleeSides[melee];
-      image.setTexture(`boss-${side === "rear" ? side : melee}-cycle`, meleeAtlasFrame(melee, side, bossMelee(this.options.stageIndex, melee, side), enemy.actionTime));
+      image.setTexture(`${kind}-${side === "rear" ? side : melee}-cycle`, meleeAtlasFrame(melee, side, bossMelee(stageIndex, melee, side), enemy.actionTime));
     } else if (pose.atlas) image.setTexture(`${enemy.kind}-moves`, pose.frame);
     else image.setTexture(enemy.kind);
     image.setOrigin(0.5, enemy.cast ? WALK_BASELINE / WALK_FRAME_SIZE : guarding ? GUARD_BASELINE / GUARD_CELL_SIZE : melee ? MELEE_BASELINE / MELEE_CELL_SIZE : pose.atlas ? 0.94 : 1);
-    const breath = enemy.kind === "boss" && enemy.action === "idle" ? Math.sin(time * 0.0032) * 0.012 : 0;
+    const breath = boss && enemy.action === "idle" ? Math.sin(time * 0.0032) * 0.012 : 0;
     const scale = height / (enemy.cast ? ABILITY_ART_HEIGHT : guarding ? GUARD_ART_HEIGHT : melee ? MELEE_ART_HEIGHT : image.height) * (pose.atlas && !melee ? 1.13 : 1);
     const thrust = enemy.action === "attack" && !enemy.cast && !melee ? Math.sin((1 - enemy.actionTime / 0.42) * Math.PI) * (enemy.attackKind === "kick" ? 12 : 8) : 0;
     image.setScale(scale * (1 - breath / 2), scale * (1 + breath)).setFlipX(enemy.facing === -1).setPosition(enemy.x + enemy.facing * thrust, ARENA_FLOOR);
@@ -312,23 +348,28 @@ export class Arena extends Phaser.Scene {
     shadow.setPosition(enemy.x, 465).setScale(1).setAlpha(enemy.fleeing ? 0.35 * escapeAlpha : 0.5);
     bar.clear();
     if (enemy.hp > 0 && !enemy.fleeing) {
-      const width = enemy.kind === "boss" ? 112 : 68;
-      const y = enemy.kind === "boss" ? 250 : enemy.kind === "bocil" ? (secondSeasonCrew ? 293 : 333) : 286;
+      const width = kind === "boss" ? 112 * height / 187 : kind === "miniboss" ? 92 : 68;
+      const y = boss ? ARENA_FLOOR - height - 21 : kind === "bocil" ? (secondSeasonCrew ? 293 : 333) : 286;
       bar.fillStyle(0x101821, 0.85).fillRect(enemy.x - width / 2 - 2, y - 2, width + 4, 9);
-      bar.fillStyle(enemy.kind === "boss" ? bosses[this.options.stageIndex].color : enemy.kind === "bocil" ? 0xf2df85 : 0xd47a62).fillRect(enemy.x - width / 2, y, width * enemy.hp / enemy.maxHp, 5);
+      bar.fillStyle(boss ? bosses[stageIndex].color : kind === "bocil" ? 0xf2df85 : 0xd47a62).fillRect(enemy.x - width / 2, y, width * enemy.hp / enemy.maxHp, 5);
     }
   }
 
   private drawBossWarning() {
     this.bossWarning.clear();
-    const boss = this.brawl.enemies.find((enemy) => enemy.kind === "boss" && enemy.hp > 0);
+    const boss = this.brawl.enemies.find((enemy) => isBossKind(enemy.kind) && enemy.hp > 0);
     const cast = boss?.cast;
     this.bossCue.setVisible(!!cast);
-    if (!cast) return;
+    if (!cast || !isBossKind(boss.kind)) return;
     const stage = this.options.stageIndex;
-    this.bossCue.setText(bossSkills[stage][cast.move].name);
+    this.bossCue.setText(encounterSkill(stage, boss.kind, cast.move).name);
     if (cast.released) return;
     const fill = Math.max(0, Math.min(1, (cast.duration - boss.actionTime) / cast.windup));
+    if (usesEncounterHazards(stage, boss.kind)) {
+      const { elementType, color } = bosses[stage];
+      drawHazardWarning(this.bossWarning, cast, fill, encounterEffectColor(elementType, boss.kind === "miniboss" ? color : undefined));
+      return;
+    }
     const left = Math.max(0, cast.center - cast.radius);
     const width = Math.min(960, cast.center + cast.radius) - left;
     const color = cast.move === "ultimate" ? 0xff7f70 : bosses[stage].color;

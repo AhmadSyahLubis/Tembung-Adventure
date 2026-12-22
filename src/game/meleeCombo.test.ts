@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { advanceBrawl, createBrawl, stepBrawl, type BrawlEvent } from "./brawl";
+import { MAIN_BOSS_WAVE } from "./encounters";
 import { InputHub } from "./input";
 import { meleeCombos } from "./meleeCombo";
 
@@ -55,7 +56,7 @@ describe("melee combinations", () => {
     [0, 3, "push"], [5, 3, "push"], [6, 5, "sweep"], [7, 3, "stagger"], [8, 5, "sweep"], [9, 3, "stagger"],
   ] as const)("lets the boss at stage %s chain three attacks without bypassing guard", (stage, attackCount, finisher) => {
     const state = createBrawl("bima", stage);
-    state.wave = 3;
+    state.wave = MAIN_BOSS_WAVE - 1;
     state.phase = "dialogue";
     advanceBrawl(state);
     const boss = state.enemies[0];

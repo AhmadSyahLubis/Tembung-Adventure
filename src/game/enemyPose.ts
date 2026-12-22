@@ -7,12 +7,12 @@ const adultFleeFrames = [4, 7, 6, 7];
 export function enemyPose(enemy: BrawlEnemy, secondSeasonCrew = false): { atlas: boolean; frame: number } {
   const step = Math.floor(enemy.walkDistance / 26);
   const stride = step % 2;
-  if (enemy.kind !== "boss") {
+  if (enemy.kind !== "boss" && enemy.kind !== "miniboss") {
     if (enemy.kind === "bocil" && enemy.fleeing) {
       const run = secondSeasonCrew ? adultFleeFrames : fleeFrames;
       return { atlas: true, frame: enemy.actionTime < BOCIL_STARTLE_TIME ? 5 : run[step % run.length] };
     }
-    if (secondSeasonCrew && enemy.kind === "preman" && enemy.action === "hurt") return { atlas: true, frame: 6 };
+    if (secondSeasonCrew && enemy.action === "hurt") return { atlas: true, frame: enemy.kind === "preman" ? 6 : 5 };
     if (enemy.action === "walk") return { atlas: true, frame: 1 + stride };
     if (enemy.action === "attack") {
       if (enemy.kind === "bocil" || enemy.attackKind === "punch") return { atlas: true, frame: 3 };

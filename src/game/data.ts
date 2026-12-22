@@ -74,11 +74,11 @@ export const bosses = [
   { name: "Guntur Kabel", title: "Si Tangan Korslet", element: "Petir", elementType: "lightning", image: "/game/enemies/boss-kabel.png", color: 0xf9df70, move: "Sengat Kabel" },
   { name: "Damar Peti", title: "Raja Palak Gambir", element: "Tanah", elementType: "earth", image: "/game/enemies/boss-peti.png", color: 0xd9a86a, move: "Hantam Peti" },
   { name: "Arga Gema", title: "Juragan Speaker", element: "Gema", elementType: "echo", image: "/game/enemies/boss-gema.png", color: 0xc897ed, move: "Gelombang Gema" },
-  { name: "Raksa Segel", title: "Juragan Cap", element: "Tanah", elementType: "earth", image: "/game/enemies/boss-segel.png", color: 0xd9a86a, move: "Cap Batu" },
-  { name: "Rudi Giling", title: "Jagoan Cerobong", element: "Angin", elementType: "wind", image: "/game/enemies/boss-giling.png", color: 0xe0c27b, move: "Hembus Sekam" },
-  { name: "Jaka Dinamo", title: "Si Tangan Setrum", element: "Petir", elementType: "lightning", image: "/game/enemies/boss-dinamo.png", color: 0xf9df70, move: "Sengat Dinamo" },
-  { name: "Nurdin Arus", title: "Juragan Tambat", element: "Air", elementType: "water", image: "/game/enemies/boss-arus.png", color: 0x70d5cf, move: "Pusaran Tambat" },
-  { name: "Seno Rantai", title: "Juragan Gudang", element: "Gema", elementType: "echo", image: "/game/enemies/boss-rantai.png", color: 0xc897ed, move: "Dentum Rantai" },
+  { name: "Raksa Segel", title: "Juragan Cap", element: "Tanah", elementType: "earth", image: "/game/enemies/boss-segel.png", color: 0xd9a86a, move: "Cap Kembar" },
+  { name: "Rudi Giling", title: "Jagoan Cerobong", element: "Angin", elementType: "wind", image: "/game/enemies/boss-giling.png", color: 0xe0c27b, move: "Sabuk Sekam" },
+  { name: "Jaka Dinamo", title: "Si Tangan Setrum", element: "Petir", elementType: "lightning", image: "/game/enemies/boss-dinamo.png", color: 0xf9df70, move: "Kutub Ganda" },
+  { name: "Nurdin Arus", title: "Juragan Tambat", element: "Air", elementType: "water", image: "/game/enemies/boss-arus.png", color: 0x70d5cf, move: "Arus Surut" },
+  { name: "Seno Rantai", title: "Juragan Gudang", element: "Gema", elementType: "echo", image: "/game/enemies/boss-rantai.png", color: 0xc897ed, move: "Gema Antarrak" },
 ] as const;
 
 export type BossElement = (typeof bosses)[number]["elementType"];

@@ -12,25 +12,70 @@
   min-height: 100%;
 }
 
-.story-view[data-boss-dialogue="true"] .story-scene-title {
+.story-view[data-conversation="true"] .story-scene-title {
   max-width: 56%;
   margin-inline: auto;
   text-align: center;
 }
 
-.story-view[data-boss-dialogue="true"] .story-hero {
-  left: 3%;
+.story-view[data-conversation="true"] .story-figure {
+  bottom: 18%;
+  height: 65%;
+  max-width: 41%;
+  image-rendering: auto;
+}
+
+.story-view[data-conversation="true"] .story-figure:not(.active) {
+  filter: saturate(0.72) brightness(0.76) drop-shadow(8px 8px 0 #0007);
+  opacity: 0.90;
+}
+
+.story-overlay .story-dialogue { max-width: 940px; }
+
+.story-view[data-conversation="true"] .story-hero {
+  left: 7%;
   right: auto;
 }
 
-.story-view[data-boss-dialogue="true"] .story-other {
-  right: 3%;
+.story-view[data-conversation="true"] .story-other {
+  right: 7%;
   left: auto;
   scale: -1 1;
 }
 
-.story-view[data-boss-dialogue="true"] .story-boss-fallen {
+.story-view[data-conversation="true"] .story-other[data-compact="true"]:not(.story-boss-fallen) {
+  height: min(60%, 470px);
+}
+
+.story-view[data-conversation="true"] .story-boss-fallen {
+  height: auto;
+  width: min(30vw, 390px);
+  bottom: max(26%, 120px);
   object-position: center bottom;
+}
+
+.result-portrait[data-season-two-boss="true"] {
+  bottom: 3vh;
+  height: min(70vh, 470px);
+  max-width: 46vw;
+  image-rendering: auto;
+}
+
+@media (max-height: 540px) {
+  .story-view[data-conversation="true"] .story-figure {
+    bottom: 27%;
+    height: 62%;
+  }
+
+  .story-view[data-conversation="true"] .story-other[data-compact="true"]:not(.story-boss-fallen) {
+    height: 58%;
+  }
+
+  .story-view[data-conversation="true"] .story-boss-fallen {
+    bottom: 32%;
+    width: min(29vw, 26vh);
+    height: auto;
+  }
 }
 
 .landscape-prompt {

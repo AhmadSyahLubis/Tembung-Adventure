@@ -12,9 +12,10 @@ Tembung Adventure adalah game aksi 2D pixel art untuk satu pemain. Arenanya teri
 
 1. Tekan **Mulai Cerita**, pilih jagoan, lalu atur tingkat kesulitan di peta. Petualangan mulai di Simpang Beo.
 2. Bereskan **tiga gelombang anak buah** di setiap stage. Preman menyerang dengan gaya kru bosnya. Bocil usil bisa mengurangi meter ultimate dan kabur saat tertangkap. Di sela gelombang, HP pulih sedikit dan warga memberi petunjuk.
-3. **Kalahkan bos** untuk membuka tempat berikutnya. Setelah menang di Kualanamu, pilih **Lanjut Musim 2** untuk berangkat ke Kopdes Merah Putih. Kalahkan bos Gudang Rantai untuk melihat ending jagoan yang dipilih. Stage yang sudah terbuka bisa dimainkan ulang.
+3. Hadapi **mini-bos** di gelombang keempat. Tiap stage punya satu mini-bos dengan jurus khas.
+4. **Kalahkan bos utama** di gelombang kelima untuk membuka tempat berikutnya. Setelah menang di Kualanamu, pilih **Lanjut Musim 2** untuk berangkat ke Kopdes Merah Putih. Kalahkan bos Gudang Rantai untuk melihat ending jagoan yang dipilih. Stage yang sudah terbuka bisa dimainkan ulang.
 
-Pukul, tendang, dan pakai jurus saat kartunya bertanda **Siap**. Serangan yang mengenai preman atau bos mengisi meter ultimate. Saat tanah diberi tanda, bos sedang menyiapkan jurus. Menjauh dari area itu atau bersiap menangkis. Kalau bos sedang menahan serangan dari depan, tunggu tangannya turun atau tembus dengan ultimate.
+Pukul, tendang, dan pakai jurus saat kartunya bertanda **Siap**. Serangan yang mengenai preman atau bos mengisi meter ultimate. Saat ada tanda di tanah, lihat area mana yang menyala. Jauhi bagian itu, lompati serangan rendah, atau bersiap menangkis. Kalau bos sedang menahan serangan dari depan, tunggu tangannya turun atau tembus dengan ultimate.
 
 Pukulan dan tendangan bergantian antara tangan atau kaki depan dan belakang. Ahmad dan Guntur Kabel punya tendangan tinggi. Fatih dan Bang Peluit memutar badan pada salah satu tendangannya. Arah serangan terkunci sejak ancang-ancang, jadi ada waktu buat mundur atau menangkis tendangan bos.
 
@@ -36,23 +37,23 @@ Progres disimpan **per jagoan** di browser yang kamu pakai. Gunakan browser dan 
 
 ![Latar arena kanal Lau Dendang dan lapak pasar Pajak Gambir](docs/media/latar-arena.jpg)
 
-| Stage | Bos | Yang perlu diperhatikan |
-| --- | --- | --- |
-| [Simpang Beo](public/game/stages/simpang-beo.png) | **Bang Peluit** | Tiupan anginnya bisa mendorongmu keluar dari jarak serang. |
-| [Lau Dendang](public/game/stages/lau-dendang.png) | **Si Rawa** | Pusaran kanal bikin langkahmu melambat. |
-| [Tembung](public/game/stages/tembung.png) | **Guntur Kabel** | Sengatan bisa menguras meter ultimate. |
-| [Pajak Gambir](public/game/stages/pajak-gambir.png) | **Damar Peti** | Hantaman petinya masih bisa mengurangi sedikit HP saat ditangkis. |
-| [Kualanamu](public/game/stages/kualanamu.png) | **Arga Gema** | Gelombang suara bisa memberi serangan susulan. |
+| Stage | Mini-bos & jurusnya | Bos utama | Yang perlu diperhatikan |
+| --- | --- | --- | --- |
+| [Simpang Beo](public/game/stages/simpang-beo.png) | **Jali Palang** · Sapu Palang | **Bang Peluit** | Tiupan anginnya mendorongmu keluar dari jarak serang. |
+| [Lau Dendang](public/game/stages/lau-dendang.png) | **Murni Katup** · Sembur Katup | **Si Rawa** | Pusaran Kanal bikin langkahmu melambat. |
+| [Tembung](public/game/stages/tembung.png) | **Rizal Sekring** · Jepit Sekring | **Guntur Kabel** | Sengat Kabel bisa menguras meter ultimate. |
+| [Pajak Gambir](public/game/stages/pajak-gambir.png) | **Udin Timbang** · Banting Bandul | **Damar Peti** | Hantam Peti masih bisa mengurangi HP saat ditangkis. |
+| [Kualanamu](public/game/stages/kualanamu.png) | **Bram Frekuensi** · Sela Frekuensi | **Arga Gema** | Gelombang Gema memberi serangan susulan. |
 
 ## Musim 2 · Kopdes Merah Putih sampai Gudang Rantai
 
-| Stage | Bos | Yang perlu diperhatikan |
-| --- | --- | --- |
-| 06 · [Kopdes Merah Putih](public/game/stages/kopdes-merah-putih.png) | **Raksa Segel** | Cap Batu masih bisa mengurangi sedikit HP saat ditangkis. |
-| 07 · [Penggilingan Padi](public/game/stages/penggilingan-padi.png) | **Rudi Giling** | Hembus Sekam mendorongmu menjauh. |
-| 08 · [Bengkel Angkutan](public/game/stages/bengkel-angkutan.png) | **Jaka Dinamo** | Sengat Dinamo menguras meter ultimate. |
-| 09 · [Dermaga Sungai](public/game/stages/dermaga-sungai.png) | **Nurdin Arus** | Pusaran Tambat memperlambat langkahmu. |
-| 10 · [Gudang Rantai](public/game/stages/gudang-rantai.png) | **Seno Rantai** | Dentum Rantai bisa memberi serangan susulan. |
+| Stage | Mini-bos & jurusnya | Bos utama | Yang perlu diperhatikan |
+| --- | --- | --- | --- |
+| 06 · [Kopdes Merah Putih](public/game/stages/kopdes-merah-putih.png) | **Siska Meterai** · Stempel Silang | **Raksa Segel** | Cap Kembar menandai dua titik. Sela di tengah bisa dipakai untuk menghindar. |
+| 07 · [Penggilingan Padi](public/game/stages/penggilingan-padi.png) | **Rojali Ayak** · Ayak Balik | **Rudi Giling** | Lompati Sabuk Sekam dan jauhi tepi Pusaran Gilingan. |
+| 08 · [Bengkel Angkutan](public/game/stages/bengkel-angkutan.png) | **Maya Kompresor** · Tekan Piston | **Jaka Dinamo** | Kutub Ganda menguras meter di dua titik sambaran. |
+| 09 · [Dermaga Sungai](public/game/stages/dermaga-sungai.png) | **Sabar Tali** · Simpul Balik | **Nurdin Arus** | Jauhi cincin Pasang Sungai. Bagian tengahnya aman. |
+| 10 · [Gudang Rantai](public/game/stages/gudang-rantai.png) | **Vera Palet** · Pantul Rak | **Seno Rantai** | Gema Antarrak meninggalkan dentuman susulan jika mengenai jagoan. |
 
 Lagu tema **Maju Lagi** diputar di lobi setelah interaksi pertama. Tekan **Putar lagu** di beranda jika lagu belum terdengar. Tiap stage punya musik sendiri, dan bunyi jurus mengikuti elemennya. Web memakai file musik arena dan efek suara yang sama dengan versi Flutter. Latar Kualanamu mengambil suasana jalan menuju bandara dari arah Batang Kuis. [Lirik lagu lobi](assets/maju-lagi.md)
 
